@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797662439968,
+      "tag": "0000_cute_lady_deathstrike",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797732420492,
+      "tag": "0001_charming_lorna_dane",
+      "breakpoints": true
+    }
+  ]
+}

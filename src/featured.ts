@@ -1,0 +1,3 @@
+export const claudia='2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM'
+export const claudiaPool='Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr'
+export const claudiaStart=1791337470000

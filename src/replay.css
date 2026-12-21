@@ -1,0 +1,32 @@
+.example-tape{margin-top:25px;padding:clamp(15px,2.3vw,30px);border-radius:20px;border:1px solid #ffffff24;background:linear-gradient(155deg,#1b1916,#0f0f0e 60%)}
+.tape{container-type:inline-size;min-width:0;overflow-wrap:anywhere}
+.tape-top,.tape-info,.tape-controls,.tape-brand{display:flex;align-items:center;gap:12px}
+.tape .stamp{width:42px;font-size:.85rem}
+.tape-top strong,.guide-copy .tape-top strong{font-size:clamp(1.06rem,3.25cqw,1.55rem);letter-spacing:-.04em;font-weight:650;line-height:1.2}
+.tape-top small,.tape-quote span{display:block;font:.81rem/1.6 var(--mono)}
+.tape-top small{color:#aaa69e}
+.tape-quote{margin-left:auto;text-align:right}
+.tape-top button,.tape-controls button{min-width:38px;height:38px;border-radius:50px;background:#ffffff0c;color:#e7e2dc}
+.tape button svg{width:16px;height:16px}
+.tape-info,.tape-credit{justify-content:space-between;font:.77rem/1.5 var(--mono);color:#b6b0a7}
+.tape-info{margin:12px 0 4px}
+.tape-surface{background-image:radial-gradient(#ffffff0e 1px,transparent 1px);background-size:18px 18px}
+.tape-surface svg{display:block;cursor:crosshair}
+.tape-controls{margin:18px 0 12px;gap:8px}
+.tape-controls button{font-weight:600;font-size:.9rem}
+.tape-controls button:first-child,.tape button:hover{background:var(--ember);color:#090909}
+.tape-controls button:first-child{padding:0 16px}
+.tape-controls input{appearance:none;flex:1;min-width:0;cursor:pointer;height:6px;border-radius:10px;margin:0 6px;accent-color:var(--ember)}
+.tape-controls input::-webkit-slider-thumb{appearance:none;background:#ffeaca;border:2px solid var(--ember);width:15px;height:15px;border-radius:50%}
+.tape-credit{font-family:Grotesk;font-size:.87rem;color:#aaa69e}
+.tape-message{min-height:240px;display:grid;place-content:center;color:#aaa69e}
+.tape-message button{color:var(--ember)}
+.tape.theatre{position:fixed;inset:0;z-index:85;overflow:auto;background:#0c0c0b;padding:5svh 6vw}
+@media(prefers-reduced-motion:no-preference){.playing .candle{animation:risebar var(--glide) ease-out;transition:fill var(--glide) linear}
+.playing .candle rect{transition:y var(--glide) ease-out,height var(--glide) ease-out}
+.playing .guide path{transition:transform var(--glide) ease-out}
+.playing .tape-surface circle{transition:cx var(--glide) ease-out,cy var(--glide) ease-out}
+@keyframes risebar{from{opacity:.18}}}
+@container(max-width:410px){.tape-top,.tape-brand{gap:7px}.tape .stamp{width:31px}.tape-top small,.tape-quote span,.tape-info{font-size:.69rem}.tape-controls button:first-child span{display:none}.tape-controls button:first-child{padding:0}.tape-top strong,.guide-copy .tape-top strong{font-size:1rem}.tape-top button{height:33px;min-width:33px}}
+
+.tape-quote,.tape-info{font-variant-numeric:tabular-nums}

@@ -1,0 +1,21 @@
+import {existsSync} from 'node:fs'
+import * as esbuild from 'esbuild'
+import {cp,rm,readdir,readFile,mkdir} from 'node:fs/promises'
+import {extname} from 'node:path'
+await rm("dist",{recursive:true,force:true})
+await mkdir("dist/server",{recursive:true})
+if (existsSync('.openai/hosting.json')) await cp('.openai/hosting.json','dist/.openai/hosting.json')
+const mime={'.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'}
+const files={}
+for(const name of await readdir('public',{recursive:true})){
+ if(mime[extname(name)])files['/'+name]=[mime[extname(name)],(await readFile('public/'+name)).toString('base64')]
+}
+files['/docs']=files['/docs/']=files['/docs.html']
+const web=await esbuild.build({entryPoints:{grim:'src/main.tsx',docs:'src/docs.tsx'},external:['/cloud*.webp','/midwinter.webp','/eclipse.webp','/grain.svg'],bundle:true,minify:true,write:false,outdir:'client',loader:{'.woff2':'file'},assetNames:'[name]',target:'es2020',define:{'process.env.NODE_ENV':'"production"'}})
+const wallet=await esbuild.build({entryPoints:['src/solana.ts'],bundle:true,format:'esm',minify:true,write:false,outfile:'client/solana.js',inject:['src/polyfill.ts'],target:'es2020',define:{'process.env.NODE_ENV':'"production"'}})
+web.outputFiles.push(...wallet.outputFiles)
+for(const file of web.outputFiles){
+ const name=file.path.split('/').pop()
+ files['/'+name]=[mime[extname(name)],Buffer.from(file.contents).toString('base64')]
+}
+await esbuild.build({entryPoints:['worker/index.ts'],minify:true,bundle:true,platform:'browser',format:'esm',outfile:'dist/server/index.js',target:'es2022',banner:{js:'const FILES='+JSON.stringify(files)+';'}})
