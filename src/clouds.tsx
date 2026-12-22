@@ -1,4 +1,5 @@
 import {useEffect} from 'react'
+import {art} from './art'
 
 // The three banks are transparent renders of separate cloud volumes.
 // Place the nearest clouds in front of the title but behind the character.
@@ -11,7 +12,7 @@ export function Clouds({depth}:{depth:number}){
  return <div className={'bank bank-'+depth} aria-hidden>
  {layers[depth].map(([n,left,top,width],i)=>
  <div key={i} className="vapor" style={{left:left+'%',top:top+'%',width:width+'%',animationDuration:(36-depth*10+i*2)+'s',animationDelay:(-4-i*6)+'s'}}>
- <img src={'/cloud'+n+'.webp'} alt="" draggable="false" style={{transform:(left>42?'scaleX(-1) ':'')+(depth===0?'scaleY(.52)':'')}}/>
+ <img src={art('/cloud'+n+'.webp')} alt="" draggable="false" style={{transform:(left>42?'scaleX(-1) ':'')+(depth===0?'scaleY(.52)':'')}}/>
  </div>)}
  </div>
 }
@@ -24,7 +25,7 @@ export function useReflections(){
   const clear=()=>{surface?.style.removeProperty('--shine');surface=null}
   function move(e:PointerEvent){
    const el=media.matches&&e.pointerType==='mouse'&&e.target instanceof Element?
-    e.target.closest<HTMLElement>('.bar,.guide-bar,.actions .btn,.watcher form,.engine,.market-report,.records'):null
+    e.target.closest<HTMLElement>('.bar,.guide-bar,.actions .btn,.watcher form,.market-report,.records'):null
    if(surface!==el)clear()
    if(!el)return
    surface=el

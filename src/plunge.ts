@@ -1,4 +1,5 @@
 import {rng} from './brain'
+import {art} from './art'
 
 // The fall between the hero and the scanner. The camera looks straight down.
 // Everything is a function of scroll progress and distance, so it also runs
@@ -221,6 +222,6 @@ export function createPlunge(canvas:HTMLCanvasElement,snow:boolean):Plunge|null{
  for(let i=0;i<34;i++)add(1.35+random()*2.1,(i+random())/34*depth,.8+random()*1.2,false)
  for(let i=0;i<8;i++)add(1.7+random()*1.5,.6+random()*4,1.3+random()*1.1,true)
  const suffix=snow?'-snow.webp':'.webp'
- try{return stage(canvas,puffs,['/cloud3.webp','/cloud4.webp','/cloud7.webp','/land-high'+suffix,'/land-low'+suffix])}
+ try{return stage(canvas,puffs,['/cloud3.webp','/cloud4.webp','/cloud7.webp','/land-high'+suffix,'/land-low'+suffix].map(art))}
  catch(e){console.warn('Fall unavailable',e instanceof Error?e.message:'');return null}
 }

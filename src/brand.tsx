@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Copy,Check} from 'lucide-react'
 import {mint,copyMint} from './address'
 import {claudia} from './featured'
+import {art} from './art'
 
 const markets:Record<string,[string,string]>={
  raydium:['Raydium','raydium'],raydiumcpmm:['Raydium','raydium'],launchlab:['LaunchLab','launchlab'],
@@ -14,7 +15,7 @@ export function Exchange({market}:{market:string}){
 }
 export function Stamp({c}:{c:{mint:string;name:string;icon?:string}}){
  const [failed,fail]=useState('')
- const source=c.mint===claudia?'/claudia.webp':c.icon&&/^[\w-]{6,80}$/.test(c.icon)?'https://cdn.dexscreener.com/cms/images/'+c.icon+'?width=128&height=128&quality=95&format=auto':''
+ const source=c.mint===claudia?art('/claudia.webp'):c.icon&&/^[\w-]{6,80}$/.test(c.icon)?'https://cdn.dexscreener.com/cms/images/'+c.icon+'?width=128&height=128&quality=95&format=auto':''
  const byMint='https://dd.dexscreener.com/ds-data/tokens/solana/'+c.mint+'.png?size=lg'
  const src=source&&failed!==source&&failed!==byMint?source:failed!==byMint?byMint:''
  const hue=Array.from(c.mint).reduce((n,b)=>(n*31+b.charCodeAt(0))%360,0)

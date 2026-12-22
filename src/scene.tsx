@@ -12,6 +12,7 @@ import {audible,ding,toggleSound,wind} from './sound'
 import {createPlunge,supportsPlunge} from './plunge'
 import {dive,reduced,toScanner} from './dive'
 import {Title} from './play'
+import {art} from './art'
 gsap.registerPlugin(ScrollTrigger)
 ScrollTrigger.config({ignoreMobileResize:true})
 // A tap on Scan is a request to fall, not to skip the ride. Modified clicks stay links.
@@ -53,7 +54,7 @@ export function Header(){
  }
  const items=links.map(([id,name])=><a key={id} data-id={id} href={'#'+id} aria-current={id===current?'location':undefined} onClick={go(id)} onPointerEnter={()=>point(id)}>{name}</a>)
  return <header className="top"><div className={'topbar'+(slim?' slim':'')}>
-  <a className="logo" href="#home" aria-label="GRIM, back to top" onClick={go('home')}><img alt="" src="/hood.svg"/>GRIM</a>
+  <a className="logo" href="#home" aria-label="GRIM, back to top" onClick={go('home')}><img alt="" src={art('/hood.svg')}/>GRIM</a>
   <nav className="toplinks" ref={nav} aria-label="Main" onPointerLeave={()=>point(null)}><i className="toppill" ref={pill} aria-hidden/>{items}<a href="/docs" data-id="docs" onPointerEnter={()=>point('docs')}>Docs</a></nav>
   <div className="topactions">
   <button className="topicon" aria-label={on?'Mute sounds':'Enable sounds'} title={on?'Sound on':'Sound off'} aria-pressed={on} onClick={()=>set(toggleSound())}>{on?<Volume2/>:<VolumeX/>}</button>
@@ -82,6 +83,8 @@ function plungeFrom(el:HTMLElement,rest:(on:boolean)=>void,fail:()=>void){
   .to('.character',{y:()=>-el.clientHeight,duration:.13,ease:'power1.in'},0)
   .to(gap,{k:1,duration:.24,ease:'power1.in',onUpdate:part},0)
   .to(el,{autoAlpha:0,duration:.12},.88)
+  // The scanner is already in place underneath, so it appears as he lands.
+  .fromTo('#scan>:not(.earth)',{opacity:0},{opacity:1,duration:.11},.79)
  // Measure every tween now, not on the first frame of the fall.
  if(scrollY<4)tl.progress(1,true).progress(0,true)
  const root=document.documentElement
@@ -179,7 +182,7 @@ export function Hero({how}:{how:()=>void}){
  <Clouds depth={2}/><canvas className="embers" aria-hidden/>
  <div className="character"><div className="levitate"><div className="tilt">
  <button className="pet" aria-label="Pet GRIM" onClick={pet}>
-  <Reaper eager poked={poked} alt={winter?'GRIM, a small hooded reaper with snow on his hood and lights on his scythe':'GRIM, a small hooded reaper with an orange scythe'}/>
+  <Reaper eager poked={poked} alt={winter?'GRIM, a small hooded reaper with snow on his hood, a scythe and a glowing lantern':'GRIM, a small hooded reaper with a scythe and a glowing lantern'}/>
  </button>
  {greeting&&<div className="speech" key={greeting}>{greeting}</div>}
  </div></div></div>

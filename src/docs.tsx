@@ -13,6 +13,8 @@ import './docs.css'
 import './sky.css'
 import './nav.css'
 import './play.css'
+import {Scholar} from './scholar'
+import {art} from './art'
 
 const groups=[
  {title:'Get started',items:[['overview','What is GRIM?'],['scanner','Scan a coin'],['lifespan','When tracking starts']]},
@@ -55,7 +57,7 @@ function Docs(){
  },[])
  return <div className="docs"><Holiday/>
  <header className="guide-header"><div className="guide-bar">
- <div className="guide-lockup"><a className="logo" href="/"><img src="/hood.svg" alt=""/>GRIM</a><a href="/docs"><DocMark/>Docs</a></div>
+ <div className="guide-lockup"><a className="logo" href="/"><img src={art('/hood.svg')} alt=""/>GRIM</a><a href="/docs"><DocMark/>Docs</a></div>
  <button className="guide-find" aria-label="Search docs" onClick={()=>{expand(false);toggle(true)}}><Search size={17}/><span>Search docs</span><kbd>{/Mac/.test(navigator.platform)?'⌘':'Ctrl'} K</kbd></button>
  <Button asChild size="sm"><a href="/#scan">Scan a coin</a></Button>
  </div>
@@ -64,9 +66,10 @@ function Docs(){
  <div className="guide-grid">
  <aside aria-label="Guide contents"><Index active={active}/></aside>
  <main className="guide-copy">
- <section id="overview">
+ <section id="overview"><div>
  <h1>What is GRIM<span>?</span></h1>
- <p className="guide-lead">GRIM tracks Solana memecoins to spot collapses and recoveries. Paste a mint address to see how far a coin has fallen, whether buyers are still active and how the move played out.</p>
+ <p className="guide-lead">GRIM tracks Solana memecoins to spot collapses and recoveries. Paste a mint address to see how far a coin has fallen, whether buyers are still active and how the move played out.</p></div>
+ <Scholar/>
  </section>
  <section id="scanner"><h2>Scan a coin</h2>
  <p>Paste the Solana mint address (CA) into <a href="/#scan">Scan a coin</a>. Check the timestamp, distance from peak and last hour of buys and sells. Press play to see the pool’s candles from the earliest available trade.</p>
@@ -76,14 +79,20 @@ function Docs(){
  </section>
  <section id="verdicts"><h2>Death &amp; revival</h2>
  <dl className="definitions">{[
- ['Critical','Down at least 80% from the highest cap GRIM has seen.'],
- ['Presumed dead','Down at least 95%, with five or fewer buys and $250 or less in hourly volume.'],
- ['Confirmed dead','All three conditions hold across 24 hours of readings. A gap over 2½ hours restarts the clock.'],
- ['Revived','Back to at least 20% of peak, with ten or more buys and $500 or more in hourly volume for an hour.']
- ].map(([label,copy])=><div key={label}><dt>{label}</dt><dd>{copy}</dd></div>)}</dl>
+ ['Critical','Down at least 80% from the highest cap GRIM has seen.',20],
+ ['Presumed dead','Down at least 95%, with five or fewer buys and $250 or less in hourly volume.',5],
+ ['Confirmed dead','All three conditions hold across 24 hours of readings. A gap over 2½ hours restarts the clock.',0],
+ ['Revived','Back to at least 20% of peak, with ten or more buys and $500 or more in hourly volume for an hour.',34]
+ ].map(([label,copy,left])=><div key={label}><i aria-hidden><i style={{width:left+'%'}}/></i><dt>{label}</dt><dd>{copy}</dd></div>)}</dl>
  </section>
  <section id="data"><h2>Data &amp; coverage</h2>
- <p>GRIM samples DEX Screener and GeckoTerminal. He uses the most liquid eligible pool and its reported market cap. While the homepage is visible, GRIM listens for PumpPortal launches and migrations and rechecks batches of up to 120 candidates about every five seconds. Crossing $20K triggers immediate server verification. Full sweeps run once a minute on the open page and hourly in the background. Cached prices, rotation and feed outages can delay or miss a crossing.</p>
+ <p>Prices come from DEX Screener and GeckoTerminal. GRIM uses each coin’s most liquid eligible pool and its reported market cap.</p>
+ <ul>
+ <li>While the homepage is open, he listens for PumpPortal launches and migrations and rechecks up to 120 candidates about every five seconds.</li>
+ <li>When a coin crosses $20K, the server checks the price itself before starting a record.</li>
+ <li>Full sweeps run once a minute on the open page and hourly in the background.</li>
+ </ul>
+ <p>This is sampling, so cached prices and feed outages can delay or miss a crossing.</p>
  </section>
  <section id="lab"><h2>Market replay</h2>
  <p>Watch Claudia trade from the opening of its PumpSwap pool. Drag the playhead to any candle.</p>
@@ -99,6 +108,7 @@ function Docs(){
  <p><a href="/api/downside">See the pool addresses, dates and model weights ↗</a></p></details>
  <h3>Five-minute buy activity</h3>
  <p>GRIM hides the final five minutes of a trading hour and predicts whether the pool saw fewer than ten buys. He checks the answer and updates 256 weights. The score measures trading activity. Death and revival follow the rules above.</p>
+ <p>Some stretches are mostly quiet, and then always guessing “quiet” scores well too. Judge him against that, not a coin flip.</p>
  <p><a href="/#lab">Inspect the weights</a> to replay every training batch and verify the saved values. Training happens off-chain.</p>
  </section>
  <div className="guide-end"><a href="#overview">Back to top</a><Button asChild><a href="/#scan">Scan a coin</a></Button></div>

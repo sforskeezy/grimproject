@@ -77,5 +77,3 @@ button.watch-row:hover{background:#261b15}
 .auto-price:before{display:inline-block;content:"";width:7px;height:7px;border-radius:50%;vertical-align:1px;margin-right:9px;background:#87ddbb;box-shadow:0 0 9px #87ddbb6b}
 .watch-row,.mr-cap b,.mr-pair dd,.mr-flow{font-variant-numeric:tabular-nums}
 .gy-drop>i>i{transition:width .45s}
-.radar-check{display:inline-flex;align-items:center;gap:9px;font:500 .88rem/1.6 Grotesk;color:var(--soft);font-variant-numeric:tabular-nums}
-.radar-check i{width:6px;height:6px;flex:none;border-radius:50%;background:#87ddbb;box-shadow:0 0 9px #87ddbb77}

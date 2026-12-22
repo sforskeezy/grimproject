@@ -49,3 +49,5 @@ python3 art/pack.py /tmp/winter /tmp/everyday
 ```
 
 If a render stops early, run it again with `--resume`.
+
+The docs page has its own picture. Render it with `--scholar`, save it as `public/grim-scholar.webp` (`-snow` with `--winter`), and copy the printed eye positions into `src/scholar.tsx`.

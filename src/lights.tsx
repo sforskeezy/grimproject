@@ -1,7 +1,8 @@
 import {useEffect,useRef} from 'react'
 
-// A garland of glass bulbs. It hangs from the corners of the screen to the ends
-// of the nav bar, with extra swags under the bar while the page is at the top.
+// A garland of glass bulbs. At the top of the page it hangs from the nav bar. Once
+// the page moves it draws back into the corners, outside the column of text, and
+// drops behind the content.
 // Everything is drawn from small prepared pictures on one short canvas, so the
 // glow costs next to nothing while the page scrolls.
 const colors=[['#ff4a30','#ffb3a0'],['#ffae2b','#fff0c2'],['#2fbf71','#c4ffdc'],['#3d8bff','#cfe3ff'],['#ff7bb0','#ffe0ee']]
@@ -37,9 +38,11 @@ export function Garland(){
  useEffect(()=>{
   const el=canvas.current!,ctx=el.getContext('2d')!,still=matchMedia('(prefers-reduced-motion: reduce)')
   let id=0,prev=0,w=0,sprites:{on:HTMLCanvasElement;off:HTMLCanvasElement;halo:HTMLCanvasElement}[]=[]
+  let margin=0,back=false
   let open=scrollY<40?1:0,sway=0,push=0,scrolled=scrollY
   const resize=()=>{
    const d=Math.min(devicePixelRatio,2)
+   margin=(document.querySelector('.block,.guide-grid')?.getBoundingClientRect().left??0)
    w=el.clientWidth;el.width=w*d;el.height=tall*d;ctx.setTransform(d,0,0,d,0,0)
    sprites=colors.map(([a,b])=>({on:glass(a,b,true,d),off:glass(a,b,false,d),halo:glow(a,d)}))
   }
@@ -68,13 +71,17 @@ export function Garland(){
    ctx.globalAlpha=1
   }
   const paint=(t:number)=>{
+   // The hero paints its own sky, so the lights only go behind once it is gone.
+   const now=!document.getElementById('home')||scrollY>innerHeight*.93
+   if(now!==back){back=now;el.classList.toggle('behind',now)}
    const bar=document.querySelector('.topbar,.guide-bar')?.getBoundingClientRect()
    ctx.clearRect(0,0,w,tall)
    if(!bar)return
-   const left=bar.left+16,right=bar.right-16,low=bar.bottom-4
-   if(bar.left>60){
-    const sag=Math.min(46,bar.left*.2)
-    strand(-14,20,left,low,sag,t,0,1);strand(right,low,w+14,20,sag,t,4,1)
+   const left=bar.left+16,right=bar.right-16,low=bar.bottom-4,mix=(a:number,b:number)=>a+(b-a)*open
+   const show=margin>76?1:open
+   if(bar.left>60&&show>.02){
+    const reach=mix(margin-26,left),end=mix(-10,low),sag=mix(30,Math.min(46,bar.left*.2)),side=mix(58,20)
+    strand(-14,side,reach,end,sag,t,0,show);strand(w-reach,end,w+14,side,sag,t,4,show)
    }
    if(open>.02){
     const swags=Math.max(2,Math.round((right-left)/235))

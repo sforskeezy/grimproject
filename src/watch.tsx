@@ -11,6 +11,7 @@ import {validMint,type Life,type Sample} from '../worker/life'
 import {Reaper,type Mood} from './reaper'
 import {ding} from './sound'
 import {Count,seen} from './play'
+import {Ground} from './ground'
 import './watch.css'
 
 type Report={pending?:boolean;peak?:number;life?:Life;quote?:Sample;stale?:boolean}
@@ -53,10 +54,11 @@ const mintIn=(text:string)=>{
  const id=text.match(/(?:pump\.fun\/(?:coin\/)?|solscan\.io\/token\/|birdeye\.so\/(?:solana\/)?token\/)([1-9A-HJ-NP-Za-km-z]{32,44})/)?.[1]
  return validMint(id)?id:null
 }
+const Lantern=()=><svg className="lantern" viewBox="0 0 24 30" aria-hidden><path d="M8 7a4 4 0 0 1 8 0" fill="none" stroke="#23252f" strokeWidth="1.7"/><path d="M12 5.500 19 11H5Z" fill="#23252f"/><rect x="6.500" y="11" width="11" height="13" rx="1.500" fill="#ffe2b8"/><path className="wick" d="M12 13c2.600 3 3.300 4.400 3.300 6.200A3.300 3.300 0 0 1 12 22.600a3.300 3.300 0 0 1-3.300-3.400C8.700 17.400 9.400 16 12 13Z" fill="#ff6f1a"/><path d="M6.500 11v13M17.500 11v13" stroke="#23252f" strokeWidth="1.500"/><rect x="5" y="23.500" width="14" height="3.500" rx="1.400" fill="#23252f"/></svg>
 function Peek({busy,mood}:{busy:boolean;mood:Mood}){
  const host=useRef<HTMLDivElement>(null),[up,rise]=useState(false)
  useEffect(()=>{
-  const io=new IntersectionObserver(([e])=>rise(e.isIntersecting),{rootMargin:'0px 0px -22% 0px'})
+  const io=new IntersectionObserver(([e])=>rise(e.isIntersecting),{rootMargin:'0px 0px -36% 0px'})
   io.observe(host.current!)
   return ()=>io.disconnect()
  },[])
@@ -205,18 +207,17 @@ export function Watch(){
   setError(text?.trim()?'Your clipboard doesn’t hold a Solana mint address.':'Paste the address into the box.')
  }
  const total=Object.values(board?.counts??{}).reduce((a,b)=>a+b,0)
+ const buried=board?.counts['Confirmed dead']??0
  const pages=Math.ceil((phase==='All'?total:board?.counts[phase]??0)/8)
  return <>
- <section className="block watcher" id="scan">
+ <section className="block watcher" id="scan"><Ground/>
  <div className="scanhead"><h2 ref={seen}>Scan a coin<span>.</span></h2><p>Paste a Solana mint address. GRIM starts a permanent record at the first observed $20K market cap and keeps watching through every drop.</p></div>
  <div className="scanbar"><Peek busy={busy} mood={error?'no':''}/>
  <form className={busy?'busy':undefined} onSubmit={e=>{e.preventDefault();if(mint.trim())scan(mintIn(mint)??mint);else paste()}}><input ref={box} aria-label="Solana mint address" value={mint} autoComplete="off" autoCorrect="off" spellCheck={false} onChange={e=>type(e.target.value)} onPaste={e=>{const id=mintIn(e.clipboardData.getData('text'));if(id){e.preventDefault();scan(id)}}} placeholder="Paste a Solana CA or pump.fun link"/><Button disabled={busy}>{busy?'Scanning…':mint.trim()?'Scan CA':<><ClipboardPaste/>Paste &amp; scan</>}</Button></form></div>
- {!current&&!busy&&<button className="sample-scan" onClick={()=>scan(claudia)}><Stamp c={{mint:claudia,name:'CLAUDIA'}}/>Scan $CLAUDIA <ArrowUpRight size={15}/></button>}
+ <div className="scan-row">{!current&&!busy&&<button className="sample-scan" onClick={()=>scan(claudia)}><Stamp c={{mint:claudia,name:'CLAUDIA'}}/>Scan $CLAUDIA <ArrowUpRight size={15}/></button>}
+ {total>0&&<a className="on-watch" href="#graveyard" title={radar.at?'Last checked '+checked(radar.at):undefined}><Lantern/><span>Watching <Count value={total}/> coins{buried>0&&<>, {buried} buried</>}</span></a>}</div>
  {error&&<p className="hot" role="alert">{error}</p>}
  {result&&current&&<ReportView key={current} data={result} reload={()=>scan(current,true)} busy={busy}/>}
- <div className="watch-meta"><span><Count value={total}/> tracked · {board?.counts['Confirmed dead']??0} confirmed dead</span>
- <span className="radar-check" title={board?.sweep?'Last completed sweep '+when(board.sweep.finished):'Waiting for a completed sweep'}>
- {radar.at&&radar.seen?<><i/>{radar.stream?'Launch feed · ':''}{radar.seen} checked · {checked(radar.at)}{radar.waiting?' · '+radar.waiting+' pending':''}</>:board?.sweep?'Last sweep · '+when(board.sweep.finished):'Checking markets…'}</span></div>
  {warning&&<p role="status" className="hot">{warning}</p>}
  </section>
  <section className="block watcher" id="graveyard">
