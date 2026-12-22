@@ -30,3 +30,22 @@
 @container(max-width:410px){.tape-top,.tape-brand{gap:7px}.tape .stamp{width:31px}.tape-top small,.tape-quote span,.tape-info{font-size:.69rem}.tape-controls button:first-child span{display:none}.tape-controls button:first-child{padding:0}.tape-top strong,.guide-copy .tape-top strong{font-size:1rem}.tape-top button{height:33px;min-width:33px}}
 
 .tape-quote,.tape-info{font-variant-numeric:tabular-nums}
+
+/* Moments: small coins pinned to the candle where something happened. */
+.pin{cursor:pointer}
+.pin .stem{stroke:#ffffff70;stroke-width:1.2;stroke-dasharray:2 3}
+.pin-body{transform-box:fill-box;transform-origin:center;transition:transform .28s cubic-bezier(.3,1.6,.5,1)}
+.pin.on .pin-body{transform:scale(1.28)}
+:is(.pin,.tape-key) circle:not([fill]){fill:#fff6e8;stroke:#12131a;stroke-width:1.5}
+:is(.pin,.tape-key) path:not(.stem){fill:#262e4a}
+.pin-warn circle:not([fill]){fill:#ff7a2c}.pin-critical circle:not([fill]){fill:#ff5a3c}.pin-dead circle:not([fill]){fill:#aeb3c2}.pin-back circle:not([fill]){fill:#70deb1}
+:is(.pin,.tape-key) :is(.pin-warn,.pin-critical,.pin-back,.pin-dead) path{fill:#12131a}
+.tape-surface{position:relative}
+.pin-note{position:absolute;z-index:3;pointer-events:none;padding:7px 11px;border-radius:12px;background:#fffdfa;color:#33384a;font-size:.8rem;line-height:1.35;text-align:center;white-space:nowrap;box-shadow:0 8px 22px #0007}
+.pin-note b{display:block;color:#12131a;font-size:.88rem}
+.tape-key{display:flex;flex-wrap:wrap;gap:6px 8px;margin:4px 0 14px}
+.tape .tape-key button{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:3px 12px 3px 5px;border-radius:30px;background:#ffffff0f;color:#e7e2dc;font-size:.84rem;font-weight:550}
+.tape .tape-key button:hover{background:#ffffff26;color:#fff}
+.tape .tape-key svg{width:22px;height:22px}
+@media(prefers-reduced-motion:no-preference){.pin-body{animation:pin .45s cubic-bezier(.3,1.6,.5,1)}}
+@keyframes pin{from{opacity:0;transform:translateY(-22px) scale(.4)}}

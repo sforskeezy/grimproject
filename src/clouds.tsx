@@ -25,7 +25,7 @@ export function useReflections(){
   const clear=()=>{surface?.style.removeProperty('--shine');surface=null}
   function move(e:PointerEvent){
    const el=media.matches&&e.pointerType==='mouse'&&e.target instanceof Element?
-    e.target.closest<HTMLElement>('.bar,.guide-bar,.actions .btn,.watcher form,.market-report,.records'):null
+    e.target.closest<HTMLElement>('.bar,.guide-bar,.actions .btn,.watcher form,.market-report'):null
    if(surface!==el)clear()
    if(!el)return
    surface=el

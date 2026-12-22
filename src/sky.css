@@ -74,20 +74,14 @@ header .bar nav:not(.open){gap:3px}
 .actions .btn-outline:hover{transform:translateY(-2px);background-color:#fff}
 .btn .doc-mark,.utilities .doc-mark,.guide-lockup .doc-mark{width:25px;height:25px;flex:none;color:inherit}
 .actions .btn .doc-mark{width:27px;height:27px;color:#0a0a09}
-.watcher form,.market-report,.records,.modal,.workbench,.guide-find,.guide-mobile .guide-index{
+.watcher form,.market-report,.modal,.workbench,.guide-find,.guide-mobile .guide-index{
  background:var(--glass);border:1px solid #ffffffc9;box-shadow:var(--edge);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)
 }
 .watcher form:focus-within{border-color:#df6326;box-shadow:0 0 0 4px #e55f1921}
 .watcher input::placeholder,.find-input input::placeholder{color:#595653}
 .mint{color:#00725a}
-.hot,.watch-row .hot{color:#b63b11}
+.hot{color:#b63b11}
 .auto-price:before{width:8px;height:11px;border-radius:50%/68% 68% 32% 32%;transform-origin:50% 100%;background:radial-gradient(circle at 50% 74%,#ffe0a3 0 22%,#ff7a2c 62%);box-shadow:0 0 9px #ff7a2c80}
-.records{border-radius:24px;overflow:hidden}
-.watch-row.mono{background:#ddd9d55c}
-.watch-row{background:#ffffff30}
-button.watch-row:hover,button.watch-row:focus-visible{background:#fff}
-.watch-row svg,.watch-row:hover svg,.mr-bottom a,.sample-scan:hover,.learn-more,.receipt a,.receipt summary span,.run-tape,.coefficient output,.contract small,footer span a{color:var(--ember)}
-.gy-drop>i{background:#b5aca354}
 .scope button[aria-pressed=true]:after{background:var(--ember)}
 .mr-head>div:last-child,.mr-links,.mr-cap div,.mr-pair dt,.mr-auth dt,.mr-odds dt,.market-report p,.exchange,.contract svg,.contract span{color:var(--soft)}
 .mr-head strong,.refresh-quote,.filters label{background:#ffffff70;border-color:var(--border)}
@@ -124,7 +118,6 @@ button.watch-row:hover,button.watch-row:focus-visible{background:#fff}
 .guide-copy summary{color:var(--ember)}
 .find-input{background:#fff9;border:1px solid var(--border)}
 .find-results a{color:var(--ink)}
-.empty{padding:36px 12px;text-align:center}
 .market-report:has(.theatre){backdrop-filter:none;-webkit-backdrop-filter:none;animation:none}
 .mr-right .tape.theatre .tape-brand{display:flex}
 .mr-right .tape.theatre .tape-quote{margin:0 0 0 auto;text-align:right}

@@ -8,7 +8,7 @@ Use Node 24 with npm. Run `npm ci`, `npm test`, `npm run build` and `node test-w
 
 ## Model and data
 
-The collector uses DEX Screener’s public API for recent profiles and boosts, then queries up to 30 Solana mints for pair data. It rejects incomplete records and pairs under an hour old, requires at least three trades in the 55-minute feature window, and excludes repeated mints within an hour. Capture time indicates when GRIM received a response. The Graveyard shows up to 96 recent calls from the latest twelve checkpoints. A complete checkpoint is stored as a single row with the original observations, predictions, weights, hits and lifetime sample count.
+The collector uses DEX Screener’s public API for recent profiles and boosts, then queries up to 30 Solana mints for pair data. It rejects incomplete records and pairs under an hour old, requires at least three trades in the 55-minute feature window, and excludes repeated mints within an hour. Capture time indicates when GRIM received a response. A complete checkpoint is stored as a single row with the original observations, predictions, weights, hits and lifetime sample count.
 
 GRIM uses trade counts, buy share, volume, average trade size and relative activity over three intervals ending five minutes before capture. The final five minutes are withheld from every input. Fewer than ten buys in those five minutes counts as quiet. The model scores a replay of past trading activity, with each forecast recorded before learning that outcome. This is a selected sample, and scores do not establish performance on future trades or measure token safety.
 
@@ -33,6 +33,20 @@ The first reported marketCap of at least USD 20,000 starts a record. FDV is excl
 Conditional Kaplan-Meier estimates use up to 100 nearest entry-feature neighbours among 3,000 recent mints. Follow-up is censored at the first long gap and includes a 24h confirmation allowance. A time split compares the mean of 1/6/24h squared errors with the overall survival curve before display. This is an experimental filter, not proof of calibration. Event time is the first observation of a later-confirmed collapse. Patterns describe recorded activity, not intent. Run node test-watch.mjs after building.
 
 If the hosted feed is unavailable, the private owner task can fetch the same public DEX Screener data independently. The task can POST /api/watch?backup=queue and POST /api/watch?backup=quotes with X-Grim-Task set to watch. The latter accepts a fresh JSON relay with at (UTC ms), mints (up to 800) and pairs (raw DEX responses), never labels or weights. Do not forward service credentials to any upstream. Browser relays are forbidden. This endpoint trusts the private Site boundary and the job to supply authentic feed data. Remove or separately authenticate this capability before sharing the site.
+
+## Wallet check
+
+`worker/vet.ts` asks RugCheck who holds a coin before a record is opened, and stores the report in the `vets` table. A coin that fails is not followed. A permanent failure is checked again after a week, any other after an hour, and a coin that can't be checked waits. Coins that were already followed and fail later are hidden from the Graveyard but still recorded. The rules are in `judge()`. Apply `drizzle/0002_nifty_maestro.sql` and `drizzle/0003_wallet_checks.sql` to the live database before deploying.
+
+## Graveyard
+
+The first view shows the month's biggest fallen coins from `src/fallen.json`. It is a saved list, made with `python3 training/fallen.py`, so run that again each month. The other views show coins GRIM followed himself. The stones are rendered with `art/stones.py`.
+
+## Fate (in training, not live)
+
+Fate estimates whether a coin will lose half its value. `src/fate.ts` holds the inputs and is shared by training and the site. `src/fate-fit.json` is an empty placeholder, and while it is empty the site shows no odds and no warnings.
+
+The scripts in `training/` draw pump.fun graduations at random from the chain (`draw.py`), read who sold in each collapse (`evidence.py`), name a cause only when the trades show one (`causes.py`), and train and test on separate coins (`train.py`). `training/run.sh` runs the labelling, training and testing. Downloads go to `.harvest/`, which is not in the repository. The Jupiter chart and trade addresses they use are undocumented and can change.
 
 ## Monthly view
 

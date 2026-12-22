@@ -1,6 +1,6 @@
 # Builds and renders GRIM. Run with Blender:
 #   blender -b -P art/grim.py -- <out folder> [--winter] [--size 960] [--frames 15] [--samples 96] [--still] [--save] [--resume] [--scholar]
-# --scholar renders the one picture on the docs page: reading glasses, a clipboard and a pencil.
+# --scholar renders the one picture on the docs page: a clipboard and a pencil.
 # He is made from formulas, so every shape can be tuned here and rendered again.
 import bpy,sys,json,os
 import numpy as np
@@ -189,10 +189,6 @@ if SCHOLAR:
  tool,lamp=[],[];g.energy=0
  brass=material('brass','d99a3c',Roughness=.24,Metallic=.9);paper=material('paper','fffaf0',Roughness=.8);ink=material('ink','343a4c',Roughness=.7)
  board=material('board','8a5a35',Roughness=.5,Coat_Weight=.3);paint=material('paint','ff7a1e',Roughness=.35,Coat_Weight=.4);raw=material('raw','e9c493',Roughness=.7);rubber=material('rubber','ef9a94',Roughness=.6)
- for sx in (-1,1):
-  c=Vector((.243*sx,-.6,.452));head.append(tube('lens',[c+Vector((.226*cos(t),.05*abs(cos(t))*(1 if cos(t)*sx>0 else 0),.226*sin(t))) for t in np.linspace(0,2*pi,73).tolist()],.0175,brass))
-  head.append(tube('temple',bez((.466*sx,-.55,.49),(.53*sx,-.5,.5),(.57*sx,-.42,.51),(.6*sx,-.3,.52),12),.0145,brass))
- head.append(tube('bridge',bez((-.03,-.6,.49),(-.015,-.625,.525),(.015,-.625,.525),(.03,-.6,.49),12),.0155,brass))
  def slab(name,size,at,mat,round_=.03):
   bpy.ops.mesh.primitive_cube_add(size=1,location=at);o=bpy.context.object;o.name=name;o.scale=size;bpy.ops.object.transform_apply(location=False,scale=True)
   b=o.modifiers.new('b','BEVEL');b.width=min(round_,min(size)*.48);b.segments=4;o.data.materials.append(mat);bpy.ops.object.shade_smooth();return o
@@ -258,7 +254,7 @@ if '--save' in args:bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'grim.
 marks=[]
 if SCHOLAR:
  root.rotation_euler=(0,0,radians(-5));neck.rotation_euler=(radians(9),radians(-5),radians(-9));bpy.context.view_layer.update()
- for sx in (-1,1):p=world_to_camera_view(S,co_,neck.matrix_world@Vector((.238*sx,-.59,.452)));marks.append([round(p.x*100,2),round(100-p.y*100,2)])
+ for e in eyes:p=world_to_camera_view(S,co_,e.matrix_world.translation);marks.append([round(p.x*100,2),round(100-p.y*100,2)])
  r.filepath=os.path.join(OUT,'scholar.png');bpy.ops.render.render(write_still=True);print('EYES',marks,'DONE');sys.exit()
 for i in ([FRAMES//2] if '--still' in args else range(FRAMES)):
  a=(i/(FRAMES-1)*2-1)*30

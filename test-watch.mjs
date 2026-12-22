@@ -8,8 +8,12 @@ const call=(path,init={})=>worker.fetch(new Request('https://grim.test/api/'+pat
 const post=(path='watch')=>call(path,{method:'POST',headers:{'X-Grim-Task':'watch'}})
 const dash=()=>call('watch').then(r=>r.json())
 const {mint,pair}=saved[0],other=saved[1]
+// A healthy wallet report. Tests spoil one part of it at a time.
+const report={token:{supply:1e15},topHolders:[{pct:21,owner:'pool',address:'a'},{pct:6,owner:'b',address:'b'},{pct:4,owner:'c',address:'c'}],knownAccounts:{pool:{type:'AMM'}},
+ risks:[],creatorBalance:0,totalHolders:2100,markets:[{lp:{lpLockedPct:100}}],transferFee:{pct:0},score_normalised:1}
+const wallets=url=>String(url).includes('rugcheck')
 const price={chainId:'solana',pairAddress:pair,baseToken:{address:mint,symbol:'TEST'},pairCreatedAt:Date.now()-2*MIN,dexId:'raydium',marketCap:8000,fdv:500000,
- liquidity:{usd:4000},txns:{h1:{buys:160,sells:10}},volume:{h1:8000}}
+ liquidity:{usd:6000},txns:{h1:{buys:160,sells:10}},volume:{h1:8000}}
 assert(validMint(mint))
 assert(!validMint('a'.repeat(32)))
 assert.equal(parse([{...price,marketCap:null}],[mint],Date.now()).size,0)
@@ -19,6 +23,7 @@ try{
  Date.now=()=>now
  globalThis.fetch=async url=>{
   if(down)return new Response(null,{status:503})
+  if(wallets(url))return Response.json(report)
   if(url.includes('tokens/v1'))return Response.json([price,price,{...price,marketCap:5,liquidity:{usd:1}}])
   return Response.json(newest?[{chainId:'solana',tokenAddress:mint}]:[])
  }
@@ -118,7 +123,7 @@ console.log('Verified lifetime history pagination from first to last sample.')
   assert.equal((await state()).rows.length,0)
   assert.deepEqual((await (await check('watch?candidates=1')).json()).mints,[mint])
   let cap=19999
-  globalThis.fetch=async()=>Response.json([{...price,marketCap:cap}])
+  globalThis.fetch=async url=>Response.json(wallets(url)?report:[{...price,marketCap:cap,liquidity:{usd:6000}}])
   assert.equal((await hint()).added,0)
   cap=20000
   assert.equal((await hint()).added,1)
@@ -154,4 +159,36 @@ console.log('Verified lifetime history pagination from first to last sample.')
   assert.equal((await check(endpoint)).status,422)
  }finally{globalThis.fetch=original}
  console.log('Verified server-confirmed crossings, queued retries, duplicate protection and closed-hour inference.')
+}
+
+// The wallet check decides which coins are followed at all.
+{
+ const {judge}=await import('./worker/vet.ts')
+ const s={cap:50000,liq:12000}
+ assert.deepEqual([judge(report,s,1).ok,judge(report,s,1).top,judge(report,s,1).biggest],[true,10,6])
+ for(const [bad,hard] of [[{rugged:true},true],[{mintAuthority:'x'},true],[{freezeAuthority:'x'},true],[{creatorBalance:2e14},true],[{markets:[{lp:{lpLockedPct:3}}]},true],
+  [{topHolders:[{pct:40,owner:'b',address:'b'}]},false],[{totalHolders:40},false]]){
+  const v=judge({...report,...bad},s,1)
+  assert.equal(v.ok,false);assert.equal(v.hard,hard);assert(v.why.length)
+ }
+ assert.equal(judge({...report,topHolders:null},s,1),null)
+ const db={DB:localDB()},original=globalThis.fetch
+ const go=(path,post=true)=>worker.fetch(new Request('https://grim.test/api/'+path,post?{method:'POST',headers:{'X-Grim-Task':'watch'}}:{}),db).then(r=>r.json())
+ let raw=null
+ globalThis.fetch=async url=>wallets(url)?raw?Response.json(raw):new Response(null,{status:429}):Response.json([{...price,marketCap:50000,liquidity:{usd:12000}}])
+ try{
+  // No answer: hold the coin and ask again later.
+  let v=await go('scan?mint='+mint);assert.equal(v.life,null);assert.equal(v.vet,null)
+  assert.deepEqual((await go('watch?candidates=1',false)).mints,[mint])
+  raw={...report,topHolders:[{pct:40,owner:'b',address:'b'}]}
+  v=await go('scan?mint='+mint);assert.equal(v.life,null);assert.equal(v.vet.why[0],'One wallet holds 40%')
+  assert.equal((await go('watch?cross='+mint)).added,0)
+  // Wallets spread out later: follow it from now on.
+  await db.DB.prepare('UPDATE vets SET report=json_set(report,\'$.at\',0)').bind().run();raw=report
+  v=await go('scan?mint='+mint);assert.equal(v.life.count,1);assert.equal((await go('watch',false)).rows.length,1)
+  // A coin that turns out to be a rug leaves the Graveyard.
+  await db.DB.prepare("UPDATE vets SET ok=0,report=json_set(report,'$.ok',json('false'),'$.hard',json('true'))").bind().run()
+  assert.equal((await go('watch',false)).rows.length,0);assert.deepEqual((await go('watch',false)).counts,{})
+ }finally{globalThis.fetch=original}
+ console.log('Verified the wallet check: rugs refused, risky coins held, unchecked coins retried.')
 }

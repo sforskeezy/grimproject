@@ -1,0 +1,126 @@
+{
+ "made": 1797923628000,
+ "source": "Jupiter four-hour closes, circulating supply, RugCheck, DEX Screener",
+ "coins": [
+  {
+   "mint": "9Pq7aLAbhDG2tTnS22cm6kuysZVcZpLFE368HWuypump",
+   "name": "JOB",
+   "icon": "x8ZkXi9L1J38qoCZ",
+   "pair": "HAUVBmNthCFmG9SRXMvZ1GAXNpU955hkPdSAsC2cx4C8",
+   "dex": "pumpswap",
+   "peak": 6547794,
+   "peakAt": 1796256000000,
+   "cap": 1279942
+  },
+  {
+   "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+   "name": "TWO",
+   "icon": "7G_3DUZ22W9k5ZRU",
+   "pair": "HdngvFTYVLFETcmv5ND3G3upH4yNR5r6NLyFUJtYD5mo",
+   "dex": "pumpswap",
+   "peak": 5446516,
+   "peakAt": 1797336000000,
+   "cap": 1760123
+  },
+  {
+   "mint": "2eqFvLZTCUNxNPSKVdcpjFPuudvP44fHSQVJHyVgETCH",
+   "name": "BROK",
+   "icon": "p7KxAcpZ8rNwaC0g",
+   "pair": "2hAZAsB63kGThF2BvhoMxoSUGWk8mvkdWudVXGNLLKQ4",
+   "dex": "pumpswap",
+   "peak": 2995935,
+   "peakAt": 1797393600000,
+   "cap": 57356
+  },
+  {
+   "mint": "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump",
+   "name": "Pois",
+   "icon": "76gegTCbmdJXfe0P",
+   "pair": "3qCiZdvg6GeU9jr3f57het9FDVuKej4zv5ZeJhmDmpXL",
+   "dex": "pumpswap",
+   "peak": 2962791,
+   "peakAt": 1796385600000,
+   "cap": 163006
+  },
+  {
+   "mint": "HSvdX4Z7UfMDcPtVZQtMNSDqchJqs6FAygCXuHCkpump",
+   "name": "CALYPSO",
+   "icon": "PwqAJbDbafgkgLMf",
+   "pair": "5enUU5Q6FZhMa643KRhX2UrXyfs4dtCrvj9S4uSEEGCh",
+   "dex": "pumpswap",
+   "peak": 1875404,
+   "peakAt": 1797076800000,
+   "cap": 48966
+  },
+  {
+   "mint": "4jfRNGVvZCCe98hWLPtizGxMAGrCDCVgLzdBHgM2pump",
+   "name": "XMAS",
+   "icon": "qR14utzFSeGtfLyJ",
+   "pair": "CmNhLREBrAe4h5AjXqmq9uYgX4nAcoGwiwA9GSdLpuL6",
+   "dex": "pumpswap",
+   "peak": 1644223,
+   "peakAt": 1796760000000,
+   "cap": 26864
+  },
+  {
+   "mint": "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump",
+   "name": "BEAT",
+   "icon": "YTrOBB5k5sTAY1uA",
+   "pair": "12y22NrWKkEM7evms59xr8VFcBoLu1aqspmtv77DQXv2",
+   "dex": "pumpswap",
+   "peak": 1564777,
+   "peakAt": 1797091200000,
+   "cap": 94341
+  },
+  {
+   "mint": "9pxxZhzPLxn8ANm5oYd5zeMMBnW6K6uLWqHTTwGCpump",
+   "name": "INSTAR",
+   "icon": "MaeWx_VYutV8h6HL",
+   "pair": "EpqFnqfWKbn2d3knHJAHSCi5do8t2pcYHXTHtjRXWGfw",
+   "dex": "pumpswap",
+   "peak": 1182093,
+   "peakAt": 1797768000000,
+   "cap": 247634
+  },
+  {
+   "mint": "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump",
+   "name": "Jesus",
+   "icon": "kAN6Wse7Dp29Daj_",
+   "pair": "6QBZTrQjWFe5o57yVivdHbjizXoWRV4pw5nZ9iCSgBby",
+   "dex": "pumpswap",
+   "peak": 773550,
+   "peakAt": 1796400000000,
+   "cap": 166152
+  },
+  {
+   "mint": "BCP7KBtun1QbJXRsqxqfAZHChtyFM85WCZdijoZ1pump",
+   "name": "QUOTA",
+   "icon": "h7wAAMGnGYau1JFA",
+   "pair": "XPL9wDDmF9gB8h94jPhrJchHh1LjdkovBbeEn9UDkw7",
+   "dex": "pumpswap",
+   "peak": 693206,
+   "peakAt": 1797609600000,
+   "cap": 46174
+  },
+  {
+   "mint": "2V1VcRwbu9qpdfApnZ8iMwX8dTjZJK8eRy55jR5Upump",
+   "name": "Blip",
+   "icon": "YZh4aH3RdrpEHW8f",
+   "pair": "2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c",
+   "dex": "pumpswap",
+   "peak": 539884,
+   "peakAt": 1796572800000,
+   "cap": 66024
+  },
+  {
+   "mint": "6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8",
+   "name": "Poppy",
+   "icon": "4FA8unU4LCVU6xts",
+   "pair": "GR2Fb1RPzX6xqwFEx1TF3hNAuckDhxvG21Vqf2yNz5JL",
+   "dex": "pumpswap",
+   "peak": 523231,
+   "peakAt": 1796932800000,
+   "cap": 86400
+  }
+ ]
+}

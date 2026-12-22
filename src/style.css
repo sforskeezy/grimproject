@@ -111,14 +111,9 @@ dd{font-size:1.4rem;font-weight:600;letter-spacing:-.04em;margin-top:4px}
 .filters label{display:flex;align-items:center;border:1px solid var(--border);padding:12px 14px;border-radius:12px;gap:12px}
 .filters input{font-size:.9rem;min-width:0}
 .filters label button{padding:0}
-.records{margin-top:24px;border-top:1px solid var(--border)}
-.empty{display:flex;align-items:center;flex-direction:column;gap:14px;padding-top:60px}
-.empty svg{color:var(--ember)}
-.empty b{font-size:1.45rem;letter-spacing:-.04em}
 .record{display:grid;grid-template-columns:2fr 1fr 1fr .6fr;align-items:center;text-align:left;width:100%;gap:10px;padding:19px;border-bottom:1px solid var(--border)}
 .record b{display:flex;align-items:center;gap:12px}
 button.record:hover{background:#ffffff08}
-.records>.btn{margin:22px auto 0;display:flex}
 .faq{display:grid;grid-template-columns:1fr 1.25fr;gap:4rem;align-items:start}
 .faq h2{font-size:clamp(3rem,6.1vw,5.6rem)}
 
@@ -281,7 +276,6 @@ nav a{color:#a4a39f}
 .rest p{color:var(--soft);margin:10px 0 24px;line-height:1.55}
 .record{grid-template-columns:minmax(0,2fr) 1fr 1fr .65fr}
 .record b{min-width:0}.record b span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pages{margin-top:24px;display:flex;align-items:center;gap:16px;justify-content:center;font-size:.94rem}
 .modal .stats{margin-top:22px}
 .modal .heat{margin-block:22px 12px}
 .faq>div:first-child{position:relative}
@@ -327,7 +321,6 @@ nav a{color:#d6d3cf}nav a:hover{color:#fff}
 .scope button:hover,.scope button[aria-pressed=true]{color:var(--ink)}
 .scope button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;width:100%;height:2px;background:#faf6ef}
 .modal .scope{margin-top:15px}
-.records{border:none;margin-top:16px}
 .record.mono{border:none;padding-block:15px;color:#b9b5af}
 button.record{background:#181818;border:1px solid #ffffff12;margin-bottom:7px;border-radius:13px;transition:background .21s,border-color .2s,transform .2s}
 button.record:hover,button.record:focus-visible{background:#28221f;border-color:#ff854d66;transform:translateY(-1px)}

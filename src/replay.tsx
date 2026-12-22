@@ -4,6 +4,8 @@ import {chartURL,frames,parseHistory,resolution,type Candle,type Frame} from './
 import {claudia,claudiaPool,claudiaStart} from './featured'
 import archive from './claudia-4h.json'
 import {Stamp} from './brand'
+import {Glyph,moments,useVerdict,words,type Moment,type Verdict} from './moments'
+import type {Life} from '../worker/life'
 import './replay.css'
 // Tiny prices use the usual shorthand: a small 4 after "0.0" means four zeros.
 function Price({n}:{n:number}){
@@ -17,7 +19,7 @@ const since=(t:number)=>Date.now()-t<86400000?new Date(t).toLocaleTimeString('en
 export const stamp=(t:number)=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
 const saved=parseHistory({meta:{base:{address:claudia}},data:{attributes:{ohlcv_list:archive}}},claudia,Date.now())
 const formatPct=(n:number)=>(n>=0?'+':'')+n.toLocaleString('en-US',{maximumFractionDigits:Math.abs(n)>=100?0:1})+'%'
-type Pool={name:string;mint:string;pair:string;at:number;age:number|null;icon?:string}
+type Pool={name:string;mint:string;pair:string;at:number;age:number|null;icon?:string;cap?:number}
 type Tape={rows:Candle[];ms:number;label:string;stored:boolean;frame:Frame|null}
 const cached=new Map<string,{at:number;data:Tape}>()
 async function load(pool:Pool,start:number,frame:Frame|null,signal:AbortSignal):Promise<Tape>{
@@ -52,8 +54,8 @@ async function load(pool:Pool,start:number,frame:Frame|null,signal:AbortSignal):
  return data
 }
 type View={span:number;end:number|null}
-const sizes=Object.keys(frames) as Frame[]
-function TapePlayer({data:incoming,pool,start,frame,choose,note}:{data:Tape;pool:Pool;start:number;frame:Frame|null;choose:(f:Frame|null)=>void;note:string}){
+const sizes=(Object.keys(frames) as Frame[]).filter(f=>f!=='15m')
+function TapePlayer({data:incoming,pool,start,frame,choose,note,life,verdict}:{life?:Life;verdict:Verdict|null;data:Tape;pool:Pool;start:number;frame:Frame|null;choose:(f:Frame|null)=>void;note:string}){
  const [pos,seek]=useState(1),[playing,play]=useState(false),[speed,rate]=useState(1),[wide,expand]=useState(false)
  // Hold the same candles across pauses, resizing and fresh quote arrivals.
  const [snapshot,hold]=useState<Tape|null>(null)
@@ -68,10 +70,10 @@ function TapePlayer({data:incoming,pool,start,frame,choose,note}:{data:Tape;pool
  },[])
  useEffect(()=>{
   if(!wide)return
-  const key=(e:KeyboardEvent)=>{if(e.key==='Escape')expand(false)}
+  const press=(e:KeyboardEvent)=>{if(e.key==='Escape')expand(false)}
   const prev=document.body.style.overflow
-  document.body.style.overflow='hidden';addEventListener('keydown',key)
-  return ()=>{removeEventListener('keydown',key);document.body.style.overflow=prev}
+  document.body.style.overflow='hidden';addEventListener('keydown',press)
+  return ()=>{removeEventListener('keydown',press);document.body.style.overflow=prev}
  },[wide])
  const first=rows[0],last=rows.at(-1)!,begin=first.at,end=last.at
  // The full view keeps real time on the axis, so a silent stretch shows as a gap.
@@ -128,6 +130,29 @@ function TapePlayer({data:incoming,pool,start,frame,choose,note}:{data:Tape;pool
  <rect x={a-.6} y={y(p.h)} width="1.2" height={Math.max(1,y(p.l)-y(p.h))}/>
  <rect x={a-w/2} y={y(Math.max(p.c,p.o))} width={w} height={Math.max(1.6,Math.abs(y(p.c)-y(p.o)))} rx=".6"/>
  </g>}),[bars,width,height,step,left,top,bottom,wide,zoomed,hover===null,j])
+ // The points GRIM marks. Each one sits on the candle it happened in.
+ const marks=useMemo(()=>moments(rows,life,verdict?.warned??[]),[rows,life?.start,life?.death,life?.revived,verdict])
+ const pins=useMemo(()=>{
+  const taken:number[][]=[]
+  return marks.flatMap(m=>{
+   let i=0,b=rows.length-1
+   while(i<b){const k=Math.ceil((i+b)/2);if(rows[k].at<=m.at)i=k;else b=k-1}
+   const n=Math.floor(slot(i)/stride),bar=bars.find(v=>v[0]===n)
+   if(i>head||!bar)return []
+   const px=Math.min(width-13,Math.max(13,x(n)))
+   let py=Math.max(13,y(bar[1].h)-19)
+   // Neighbors stack instead of covering each other.
+   while(taken.some(([a,c])=>Math.abs(a-px)<22&&Math.abs(c-py)<23))py=py>36?py-23:py+46
+   taken.push([px,py]);return [{...m,px,py,tip:y(bar[1].h)}]
+  })
+ },[marks,bars,head,width,height,left,top,bottom,unit])
+ const [pin,point]=useState<string|null>(null),key=(m:Moment)=>m.kind+m.at
+ // Center the window on a moment picked from the key.
+ const show=(m:Moment)=>{
+  play(false);hold(null);seek(1);point(key(m));setTimeout(()=>point(p=>p===key(m)?null:p),3200)
+  let i=0;while(i<rows.length-1&&rows[i+1].at<=m.at)i++
+  if(zoomed){const end=Math.min(total,Math.max(span,slot(i)+span/2));look({span,end:end>=total-.5?null:end})}
+ }
  // Replay what is on screen: start at the left edge of the window.
  const opened=useRef(0),pace=(n:number)=>Math.max(Math.min(9,n*.6),Math.min(42,n*.12))/n
  const perRow=pace(Math.max(1,rows.length-1-opened.current))
@@ -197,18 +222,24 @@ function TapePlayer({data:incoming,pool,start,frame,choose,note}:{data:Tape;pool
  <svg width="100%" height={height} viewBox={'0 0 '+width+' '+height} role="img" aria-label="Pool price candlesticks with volume" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={()=>inspect(null)} onDoubleClick={()=>look(null)}>
  {[0,1,2,3].map(i=><path key={i} d={'M0 '+(16+i*(height*.8-26)/3)+'H'+width} stroke="#ffffff12"/>)}
  {candles}
+ {pins.map(m=><g key={key(m)} className={'pin'+(pin===key(m)?' on':'')} onPointerEnter={e=>{if(e.pointerType==='mouse')point(key(m))}} onPointerLeave={e=>{if(e.pointerType==='mouse')point(null)}} onPointerDown={e=>{e.stopPropagation();point(key(m))}}>
+ <path className="stem" d={'M'+m.px+' '+m.py+'V'+m.tip}/><g transform={'translate('+m.px+' '+m.py+')'}><g className="pin-body"><circle r="15" fill="transparent"/><Glyph kind={m.kind}/></g></g></g>)}
  {!active&&<path d={'M'+x(j)+' '+y(r.c)+'H'+width} stroke={r.c>=r.o?'#70deb1':'#ff693c'} strokeOpacity=".55" strokeDasharray="2 5"/>}
  {active&&<><g className="guide" stroke="#ffffff6b" strokeDasharray="3 5"><path style={{transform:'translateX('+x(j)+'px)'}} d={'M0 0V'+height}/><path style={{transform:'translateY('+y(r.c)+'px)'}} d={'M0 0H'+width}/></g><circle cx={x(j)} cy={y(r.c)} r="3" fill="#fff9df"/></>}
- </svg></div>
+ </svg>
+ {pins.filter(m=>pin===key(m)).map(m=><span key={key(m)} className="pin-note" style={{left:Math.min(width-78,Math.max(78,m.px)),top:m.py+(m.py>62?-16:18),translate:m.py>62?'-50% -100%':'-50%'}}><b>{words[m.kind]}</b>{m.p!=null&&Math.round(m.p*100)+'% to halve · '}{stamp(m.at)}</span>)}</div>
  <div className="tape-controls">
  <button onClick={toggle} disabled={rows.length<2} aria-label={playing?'Pause replay':'Play replay'}>{playing?<Pause fill="currentColor"/>:<Play fill="currentColor"/>}</button>
  <input type="range" disabled={rows.length<2} aria-label="Replay position" min="0" max="1000" value={Math.round(pos*1000)} aria-valuetext={stamp(Math.max(start,rows[head].at))} onChange={e=>{const v=+e.target.value/1000;hold(v===1?null:data);play(false);inspect(null);seek(v)}} style={{background:'linear-gradient(to right,#ff742d '+pos*100+'%,#393633 '+pos*100+'%)'}}/>
  <button onClick={()=>rate(speed===4?.5:speed*2)} aria-label={'Playback speed '+speed+' times'}>{speed}×</button>
  </div>
+ {marks.length>0&&<div className="tape-key" role="group" aria-label="Moments on this chart">{marks.map(m=><button key={key(m)} aria-label={words[m.kind]+', '+stamp(m.at)} title={stamp(m.at)} onClick={()=>show(m)}><svg viewBox="-11 -11 22 22" aria-hidden><Glyph kind={m.kind}/></svg>{words[m.kind]}</button>)}</div>}
  <div className="tape-foot" title={detail}><span role="status">{note||(covered&&!zoomed?'Since launch, ':'From ')+(zoomed||data.frame?stamp(from):since(covered?start:begin))}</span><a href={'https://www.geckoterminal.com/solana/pools/'+pool.pair} target="_blank" rel="noreferrer">GeckoTerminal</a></div>
  </div>
 }
-export function PoolChart({pool}:{pool:Pool}){
+export function PoolChart({pool,life,judge}:{pool:Pool;life?:Life;judge?:(v:Verdict|null)=>void}){
+ const verdict=useVerdict(pool)
+ useEffect(()=>judge?.(verdict),[verdict])
  const start=pool.age===null?1:pool.at-pool.age
  const [attempt,retry]=useState(0),[frame,choose]=useState<Frame|null>(null)
  const [data,set]=useState<Tape|null>(()=>pool.pair===claudiaPool?{rows:saved,ms:14400000,label:'4h',stored:true,frame:null}:null)
@@ -221,7 +252,7 @@ export function PoolChart({pool}:{pool:Pool}){
   return ()=>c.abort()
  },[pool.pair,start,frame,attempt,Math.floor(pool.at/60000)])
  const note=failed&&data&&data.frame!==frame?(frame??'Full')+' candles didn’t load. Try again in a minute.':''
- return data?<TapePlayer pool={pool} data={data} start={start} frame={frame} choose={choose} note={note}/>:<div className="tape-message" role="status">{failed?<>No candles for this pool yet. <button onClick={()=>{fail(false);retry(n=>n+1)}}>Retry</button></>:'Loading price history…'}</div>
+ return data?<TapePlayer pool={pool} data={data} start={start} frame={frame} choose={choose} note={note} life={life} verdict={verdict}/>:<div className="tape-message" role="status">{failed?<>No candles for this pool yet. <button onClick={()=>{fail(false);retry(n=>n+1)}}>Retry</button></>:'Loading price history…'}</div>
 }
 export function ReplayLibrary(){
  const [at,set]=useState(Date.now)

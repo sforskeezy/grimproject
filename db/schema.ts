@@ -36,3 +36,7 @@ export const months=sqliteTable('months',{
  through:integer('through').notNull(),
  candles:text('candles').notNull()
 })
+// What the wallet check found. Coins that fail it are never tracked.
+export const vets=sqliteTable('vets',{
+ mint:text('mint').primaryKey(),checked:integer('checked').notNull(),ok:integer('ok').notNull(),report:text('report').notNull()
+})

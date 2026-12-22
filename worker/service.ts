@@ -74,7 +74,7 @@ export async function api(req:Request,db:DB&Store) {
   if(coins.length!==1)return json({error:'Incomplete market windows'},400)
   const quote=parse([raw.pair],[claudia],raw.at).get(claudia)
   if(!quote)return json({error:"Market cap unavailable"},400)
-  await save(db,[quote])
+  await save(db,[quote],0,true)
  }else{
   // A confirmed sweep from this same hour is a real DEX snapshot, including
   // when the trusted collector had to use the private service backup.

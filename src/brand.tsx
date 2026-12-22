@@ -11,7 +11,7 @@ const markets:Record<string,[string,string]>={
 }
 export function Exchange({market}:{market:string}){
  const brand=Object.hasOwn(markets,market)?markets[market]:undefined
- return <span className="exchange">{brand&&<img src={'/dex/'+brand[1]+'.png'} width={22} height={22} alt=""/>}<span>{brand?.[0]??market}</span></span>
+ return <span className="exchange">{brand&&<img src={art('/dex/'+brand[1]+'.webp')} width={22} height={22} alt=""/>}<span>{brand?.[0]??market}</span></span>
 }
 export function Stamp({c}:{c:{mint:string;name:string;icon?:string}}){
  const [failed,fail]=useState('')
@@ -46,7 +46,7 @@ export function Address(){
  return <div className="credit">
  <span>Solana market data from <a href="https://dexscreener.com/solana" target="_blank" rel="noopener noreferrer">DEX Screener</a></span>
  <button type="button" className="contract" onClick={copy} title={mint} aria-label="Copy placeholder contract address">
- <img alt="" width="18" height="18" src="/dex/pumpfun.png"/>
+ <img alt="" width="18" height="18" src={art('/dex/pumpfun.webp')}/>
  <span>CA: {mint.slice(0,8)}…{mint.slice(-8)}</span>
  {status==='copied'?<Check size={15}/>:<Copy size={15}/>}
  <small aria-live="polite">{status==='copied'?'Copied!':'Placeholder'}</small></button>

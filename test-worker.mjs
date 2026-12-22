@@ -8,7 +8,7 @@ const call=(path,init={})=>worker.fetch(new Request('https://grim.test/'+path,in
 const post=()=>call('api/collect',{method:'POST',body:'',headers:{'X-Grim-Task':'collect'}})
 const read=()=>call('api/model').then(r=>r.json())
 assert.equal((await call('')).status,200)
-assert.equal((await call('dex/raydium.png')).headers.get('content-type'),'image/png')
+assert.equal((await call('dex/raydium.webp')).headers.get('content-type'),'image/webp')
 assert.equal((await call('api/collect')).status,405)
 assert.equal((await call('api/collect',{method:'POST'})).status,403)
 assert.equal((await call('api/collect',{method:'POST',headers:{'X-Grim-Task':'collect'},body:'invented prices'})).status,403)
@@ -139,7 +139,7 @@ try{
  assert.equal((await (await ingest(t)).json()).trained,2)
  assert.equal((await (await ingest(t)).json()).status,'already collected')
  assert.equal((await snapshot()).log.at(-1).mint,claudia)
- assert.equal((await (await send('watch')).json()).rows[0].last.mint,claudia)
+ assert.equal((await (await send('watch')).json()).rows.length,0) // followed, but not in the Graveyard
  t+=3601000
  assert.equal((await scheduled()).trained,3)
  const after=await snapshot()

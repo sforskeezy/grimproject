@@ -1,15 +1,14 @@
 /* One dark and one paper tone for every solid surface on the page. */
 :root{--night:#12131a;--paper:#fffdfa;--paper-2:#f0ede7}
-.watcher .scope button,.watch-row,.find-input,.mr-head strong,.refresh-quote,.filters label{background:var(--paper)}
-.watch-row.mono,.audit code,.receipt code,.pieces>div,.chain-box textarea,.chain-box select{background:var(--paper-2)}
+.watcher .scope button,.find-input,.mr-head strong,.refresh-quote,.filters label{background:var(--paper)}
+.audit code,.receipt code,.pieces>div,.chain-box textarea,.chain-box select{background:var(--paper-2)}
 .watcher .scope button{border-color:#e6e1d8}
 .watcher .scope button[aria-pressed=true]{background:var(--night);border-color:var(--night);box-shadow:0 4px 12px #12131a30}
 .actions .btn-outline,.btn-outline,.sample-scan,.contract{background:linear-gradient(#fff,#f6f2eb);border-color:#fff;box-shadow:inset 0 1px 0 #fff,0 0 0 1px #2620182b,0 4px 12px #2a1a0b1a}
-.watcher form,.market-report,.records{border-color:#fff;box-shadow:0 0 0 1px #26201812,0 2px 3px #2520180d,0 14px 34px #40392a1c}
+.watcher form,.market-report{border-color:#fff;box-shadow:0 0 0 1px #26201812,0 2px 3px #2520180d,0 14px 34px #40392a1c}
 .watcher form:focus-within{border-color:#ff8a45;box-shadow:0 0 0 4px #ff7a3626,0 14px 34px #40392a1c}
 .modal{background:var(--paper)}
 .docs .guide-index a:hover,.docs .guide-index a[aria-current],.find-results a:is(:hover,:focus-visible){background:var(--paper)}
-.gy-drop>i{background:#ded8cf}
 
 .sectionhead h2>span,.scanhead h2>span{color:#ff6a1f}
 /* Small print gets a solid backing where it would cross the trees. */
@@ -52,10 +51,10 @@
 .docs #overview{display:grid;grid-template-columns:minmax(0,1fr) clamp(200px,23vw,300px);align-items:center;gap:20px 34px}
 .docs .guide-copy h1{margin:0 0 26px;line-height:1.02}
 .docs .guide-copy h1 span{color:#ff6a1f}
-/* GRIM with his paperwork. The eyes sit in the glasses and read down the page. */
+/* GRIM with his paperwork. His eyes read down the page. */
 .guide-grim{position:relative;aspect-ratio:1}
 .guide-grim img{display:block;width:100%;height:auto}
-.guide-grim i{position:absolute;width:4.1%;height:8.8%;margin:-4.6% 0 0 -2.05%;border-radius:9em;background:linear-gradient(#fffdf6,#ffe2b0);box-shadow:0 0 12px 3px #ff9d4540}
+.guide-grim i{position:absolute;width:5%;height:11.4%;margin:-5.7% 0 0 -2.5%;border-radius:9em;background:linear-gradient(#fffdf6,#ffe2b0);box-shadow:0 0 12px 3px #ff9d4540}
 .docs .guide-copy section+section{margin-top:clamp(48px,5vw,72px);padding-top:clamp(44px,4.6vw,66px)}
 .docs .guide-copy ul{margin:16px 0 0;padding:0;list-style:none;max-width:74ch}
 .docs .guide-copy li{position:relative;margin:10px 0;padding-left:24px;font-size:clamp(1.04rem,1.3vw,1.15rem);line-height:1.6;color:var(--soft)}
@@ -82,7 +81,7 @@
 .spark{position:fixed;z-index:99;width:8px;height:8px;border-radius:50%;background:#ff7a2c;pointer-events:none}
 .spark.pale{background:#ffe3bd}
 .letter{transform-box:fill-box;transform-origin:50% 100%}
-.btn,.topscan,.topicon,.scope button,.sample-scan,.contract,.watch-row svg,.learn-more{transition:transform .28s cubic-bezier(.3,1.6,.5,1),background-color .2s,box-shadow .2s,color .2s}
+.btn,.topscan,.topicon,.scope button,.sample-scan,.contract,.learn-more{transition:transform .28s cubic-bezier(.3,1.6,.5,1),background-color .2s,box-shadow .2s,color .2s}
 .btn:active,.sample-scan:active,.contract:active,.scope button:active{transform:scale(.96)}
 @media(prefers-reduced-motion:no-preference){
  .btn-primary:hover svg{animation:nudge .5s cubic-bezier(.3,1.5,.5,1)}
@@ -90,13 +89,10 @@
  .topicon:hover svg,.refresh-quote:hover svg{animation:rock .5s ease-in-out}
  .refresh-quote:disabled svg{animation:turn .8s linear infinite}
  .watcher .scope button:hover,.sample-scan:hover,.contract:hover{transform:translateY(-2px)}
- .sample-scan:hover svg:last-child,.watch-row:hover>span:last-child>svg{transform:translate(3px,-3px)}
- .watch-row:hover .stamp{animation:rock .5s ease-in-out}
+ .sample-scan:hover svg:last-child{transform:translate(3px,-3px)}
  .logo:hover img{animation:hopper .6s cubic-bezier(.3,1.4,.5,1)}
  .contract .lucide-check,.mr-links .lucide-check{animation:pop .35s cubic-bezier(.3,1.7,.5,1)}
  h2.seen>span{display:inline-block;animation:drop .8s cubic-bezier(.3,.9,.4,1) .1s backwards}
- .records .watch-row:not(.mono){animation:deal .42s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:calc(var(--i,0)*42ms)}
- .records .gy-drop i i{transform-origin:0;animation:widen .7s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:calc(var(--i,0)*42ms + .2s)}
  .auto-price:before{animation:wick 1.3s ease-in-out infinite}
  .watcher form.busy{overflow:hidden}
  .watcher form.busy:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,transparent,#ff7a2c,transparent);animation:sweep 1s linear infinite}

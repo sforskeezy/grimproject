@@ -45,16 +45,6 @@ body:has(.ground):before{display:none}
 .watcher .scope button[aria-pressed=true]{color:#fff;border-color:#ffffff70;background:linear-gradient(178deg,#ffffff2b,transparent 50%),#161514;box-shadow:inset 0 1px 1px #ffffff80,0 4px 12px #0002}
 .watcher .scope button[aria-pressed=true] b{color:#ffb184}
 .watcher .scope button[aria-pressed=true]:after{display:none}
-.records .watch-row{grid-template-columns:minmax(0,1.45fr) 1.05fr .95fr .62fr .98fr}
-.watch-row small.mint{color:#00725a}.watch-row small.hot{color:#b63b11}
-.gy-age{font-variant-numeric:tabular-nums;color:var(--soft)}
-/* The two notches are the 80% and 95% rules. */
-.gy-drop>i{position:relative;width:78%;height:5px;overflow:visible}
-.gy-drop>i:before,.gy-drop>i:after{content:"";position:absolute;z-index:1;left:80%;top:-2px;width:1.5px;height:9px;background:#7f766d}
-.gy-drop>i:after{left:95%}
-.watch-row[data-phase="Confirmed dead"] .stamp img{filter:grayscale(1)}
-.watch-row[data-phase="Confirmed dead"] .gy-coin b{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--ember)}
-.empty{font-size:1.05rem;color:var(--soft)}
 
 .sectionhead p{text-wrap:pretty}
 
@@ -65,8 +55,6 @@ body:has(.ground):before{display:none}
  .peek{right:3%;width:clamp(188px,42vw,300px)}
 }
 @media(max-width:720px){
- .records .watch-row{grid-template-columns:1.3fr 1.1fr .85fr}
- .records .watch-row>span:nth-child(4){display:none}
  .watcher .scope{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-5%;padding:4px 5% 12px}
  .watcher .scope button{flex:none;min-height:44px}
 }

@@ -4,6 +4,7 @@ import {Exchange,Stamp} from './brand'
 import {claudia} from './featured'
 import {winter} from './season'
 import {PoolChart} from './replay'
+import {fit,type Verdict} from './moments'
 import {Check,Copy,RefreshCw,ArrowUpRight,ClipboardPaste} from 'lucide-react'
 import {useEffect,useRef,useState} from 'react'
 import {Button} from './components/ui/button'
@@ -12,9 +13,12 @@ import {Reaper,type Mood} from './reaper'
 import {ding} from './sound'
 import {Count,seen} from './play'
 import {Ground} from './ground'
+import {Graves,top,type Order,type Plot} from './graves'
+import fallen from './fallen.json'
+import type {Vet} from '../worker/vet'
 import './watch.css'
 
-type Report={pending?:boolean;peak?:number;life?:Life;quote?:Sample;stale?:boolean}
+type Report={pending?:boolean;vet?:Vet|null;peak?:number;life?:Life;quote?:Sample;stale?:boolean}
 type Board={counts:Record<string,number>;rows:Life[];sweep?:{added:number;finished:number;observed:number;missing:number}}
 const money=(v:number|null)=>v==null?'Unavailable':v.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
 const when=(t:number)=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
@@ -28,24 +32,11 @@ function MarketCap({value}:{value:number}){
  },[value])
  return <b ref={el}>{money(value)}</b>
 }
-const loss=(l:Life)=>((1-l.last.cap/l.peak)*100).toFixed(1)+'%'
-const short=(s:string)=>s.slice(0,5)+'…'+s.slice(-4)
+// This month's biggest coins that fell, from market history. Live quotes replace the caps.
+const month=new Date(fallen.made).toLocaleDateString('en-US',{month:'long',timeZone:'UTC'})
+const legends=fallen.coins.map(c=>({peak:c.peak,peakAt:c.peakAt,start:fallen.made,status:'Tracking',death:null,
+ last:{mint:c.mint,name:c.name,icon:c.icon,pair:c.pair,dex:c.dex,cap:c.cap,at:fallen.made,liq:null,buys:0,sells:0,volume:0,age:null}}) as unknown as Plot)
 const post={method:'POST',headers:{'X-Grim-Task':'watch'}}
-const phases=['All','Tracking','Critical','Presumed dead','Confirmed dead','Revived']
-const quiet:Record<string,string>={
- All:'No qualifying mints recorded yet.',Tracking:'Nothing is being tracked right now.',
- Critical:'Nobody is down 80% right now.','Presumed dead':'Nobody is down 95% with buyers gone. Yet.',
- 'Confirmed dead':'No graves yet. A coin needs 24 straight hours of silence to earn one.',
- Revived:'Nobody has come back from the dead yet.'
-}
-const span=(ms:number)=>{
- const m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60),d=Math.floor(h/24)
- return d?d+'d '+h%24+'h':h?h+'h '+m%60+'m':m?m+'m':'Just now'
-}
-const change=(l:Life)=>{
- const v=(l.last.cap/l.firstCap-1)*100
- return Math.abs(v)<.05?'Flat since entry':(v>0?'+':'−')+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:Math.abs(v)<100?1:0})+'% since entry'
-}
 // Accept a bare mint or a link whose path is known to contain one. DEX Screener
 // links hold the pool address instead, so they are left alone.
 const mintIn=(text:string)=>{
@@ -67,12 +58,13 @@ function Peek({busy,mood}:{busy:boolean;mood:Mood}){
 function ReportView({data,reload,busy}:{data:Report;reload:()=>void;busy:boolean}){
  const {life:l}=data
  const s=l&&(!data.quote||l.last.at>data.quote.at)?l.last:data.quote!
- const [copied,copy]=useState('Copy CA')
+ const [copied,copy]=useState('Copy CA'),[verdict,judge]=useState<Verdict|null>(null)
  const total=s.buys+s.sells,buys=total?s.buys/total*100:null
  const high=l?Math.max(s.cap,l.peak,data.peak??0):null
  // Same rule the tracker uses to label a collapse: liquidity down 90% from its high.
  const drained=s.liq!==null&&l?.peakLiq&&s.liq<=l.peakLiq*.1?Math.floor((1-s.liq/l.peakLiq)*100):0
- const phase=l?.status??(data.pending?'Quote only':s.cap>=20000?'Checking threshold':'Below $20K')
+ const vet=data.vet,refused=!l&&vet&&!vet.ok
+ const phase=l?.status??(refused?'Not followed':data.pending?'Quote only':s.cap>=20000?'Checking threshold':'Below $20K')
  const source=data.stale?'Saved reading':'DEX Screener'
  const copyMint=async()=>{
   try{await navigator.clipboard.writeText(s.mint);copy('Copied')}
@@ -91,14 +83,16 @@ function ReportView({data,reload,busy}:{data:Report;reload:()=>void;busy:boolean
  <div className="mr-grid">
  <div className="mr-left">
  <div className="mr-cap"><span className="mono">Market cap</span><MarketCap value={s.cap}/>
- {high?<div><strong className={s.cap===high?'mint':'hot'}>{s.cap===high?'At observed peak':((s.cap/high-1)*100).toFixed(1)+'% from peak'}</strong> · {money(high)} high</div>:data.pending?<div>Tracker unavailable. Retrying automatically.</div>:s.cap>=20000?<div>Confirming the first qualifying quote</div>:<div>{money(20000-s.cap)} below the tracking threshold</div>}</div>
+ {high?<div><strong className={s.cap===high?'mint':'hot'}>{s.cap===high?'Highest since GRIM began watching':((s.cap/high-1)*100).toFixed(1)+'% from his highest reading'}</strong> · {money(high)}</div>:data.pending?<div>Tracker unavailable. Retrying automatically.</div>:refused?<div>GRIM won’t follow this one</div>:s.cap>=20000?<div>Confirming the first qualifying quote</div>:<div>{money(20000-s.cap)} below the tracking threshold</div>}</div>
+ {vet&&<div className={'mr-vet'+(vet.ok?'':' bad')}><strong>{vet.ok?'Wallets look healthy':vet.hard?'Looks like a rug':'Too risky to follow'}</strong><span>{vet.ok?'Top ten wallets hold '+vet.top+'%'+(vet.locked!==null&&vet.locked>=90?', and the liquidity is locked':''):vet.why.join('. ')}.</span></div>}
+ {verdict?.now!=null&&!data.stale&&<div className={'mr-guess'+(verdict.now>=fit.alarm?' bad':'')}><strong>{verdict.now<.01?'<1':Math.round(verdict.now*100)}%</strong><span>GRIM’s odds that it loses half its value in the next six hours</span></div>}
  <dl className="mr-pair"><div><dt>Pool liquidity</dt><dd>{money(s.liq)}</dd>{drained>0&&<small className="hot">{drained}% pulled</small>}</div><div><dt>Volume · 1h</dt><dd>{money(s.volume)}</dd></div></dl>
  <div className="mr-flow"><div>Buy pressure · 1h <b>{buys===null?'No trades':buys.toFixed(1)+'%'}</b></div>
  <div className="pressure" style={{background:total?'#ff713e':'#333'}}><i style={{width:(buys??0)+'%'}}/></div>
  <div><span className="mint">{s.buys.toLocaleString()} buys</span><span className="hot">{s.sells.toLocaleString()} sells</span></div></div>
  </div>
  <div className="mr-right">
- <PoolChart key={s.pair} pool={s}/>
+ <PoolChart key={s.pair} pool={s} life={l} judge={judge}/>
  {l?.since!=null&&phase==='Presumed dead'&&<p>Collapse first observed {when(l.since)}. Checking for 24 hours of sustained inactivity.</p>}
  {l?.death!=null&&<p>Collapse observed {when(l.death)} · Confirmed {when(l.confirmed!)} · {l.pattern}</p>}
  {l?.revived!=null&&(l.confirmed===null||l.revived>l.confirmed)&&<p>Recovery observed {when(l.revived)}</p>}
@@ -107,7 +101,7 @@ function ReportView({data,reload,busy}:{data:Report;reload:()=>void;busy:boolean
 }
 export function Watch(){
  const [mint,setMint]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[report,setReport]=useState<Report|null>(null)
- const [board,setBoard]=useState<Board|null>(null),[phase,setPhase]=useState('All'),[page,setPage]=useState(0),[warning,warn]=useState('')
+ const [board,setBoard]=useState<Board|null>(null),[phase,setPhase]=useState(top),[page,setPage]=useState(0),[order,arrange]=useState<Order>('fallen'),[warning,warn]=useState('')
  const [revision,refresh]=useState(0)
  useEffect(()=>{
   if(location.hash==='#claudia'){
@@ -134,16 +128,17 @@ export function Watch(){
  },[])
  useEffect(()=>{
   const c=new AbortController()
-  fetch('/api/watch?page='+page+'&phase='+encodeURIComponent(phase),{signal:c.signal}).then(async r=>{
+  fetch('/api/watch?page='+(phase===top?0:page)+'&phase='+encodeURIComponent(phase===top?'All':phase)+'&order='+order,{signal:c.signal}).then(async r=>{
    if(!r.ok)throw Error()
    const next:Board=await r.json()
-   if(!c.signal.aborted){if(!next.rows.length&&page)setPage(0);else setBoard(next)}
+   if(!c.signal.aborted){if(phase!==top&&!next.rows.length&&page)setPage(0);else setBoard(next)}
   }).catch(()=>{if(!c.signal.aborted)warn('Couldn’t read saved observations. Retrying shortly.')})
   return ()=>c.abort()
- },[phase,page,revision])
+ },[phase,page,order,revision])
  const current=report?.quote?.mint??report?.life?.last.mint
+ const plots:Plot[]|undefined=phase===top?legends.slice(page*8,page*8+8):board?.rows
  const radar=useRadar(current??'',()=>refresh(n=>n+1))
- const readings=usePrices(current,board?.rows.map(l=>l.last.mint)??[])
+ const readings=usePrices(current,plots?.map(l=>l.last.mint)??[])
  const live=current?readings.get(current):undefined
  const time=Math.max(report?.quote?.at??0,report?.life?.last.at??0)
  const fresh=live?.sample&&live.sample.at>=time
@@ -151,11 +146,11 @@ export function Watch(){
   stale:(live?.failedAt??0)>time||(!fresh&&report.stale)}
  // Verify a newly crossed threshold on the server immediately. Never accept
  // a browser-supplied price as a lifetime observation.
- const qualifies=!!(result&&!result.pending&&!result.life&&result.quote&&result.quote.cap>=20000&&!result.stale)
+ const qualifies=!!(result&&!result.pending&&!result.life&&(!result.vet||result.vet.ok)&&result.quote&&result.quote.cap>=20000&&!result.stale)
  useEffect(()=>{
   if(current&&qualifies&&!request.current&&!document.hidden)scan(current,true)
  },[qualifies,current])
- const rows=board?.rows.map(l=>{
+ const rows=plots?.map(l=>{
   const tick=readings.get(l.last.mint)
   const last=tick?.sample&&tick.sample.at>l.last.at?tick.sample:l.last
   return {...l,last,peak:Math.max(l.peak,tick?.high??0)}
@@ -208,7 +203,7 @@ export function Watch(){
  }
  const total=Object.values(board?.counts??{}).reduce((a,b)=>a+b,0)
  const buried=board?.counts['Confirmed dead']??0
- const pages=Math.ceil((phase==='All'?total:board?.counts[phase]??0)/8)
+ const pages=Math.ceil((phase===top?legends.length:phase==='All'?total:board?.counts[phase]??0)/8)
  return <>
  <section className="block watcher" id="scan"><Ground/>
  <div className="scanhead"><h2 ref={seen}>Scan a coin<span>.</span></h2><p>Paste a Solana mint address. GRIM starts a permanent record at the first observed $20K market cap and keeps watching through every drop.</p></div>
@@ -220,16 +215,6 @@ export function Watch(){
  {result&&current&&<ReportView key={current} data={result} reload={()=>scan(current,true)} busy={busy}/>}
  {warning&&<p role="status" className="hot">{warning}</p>}
  </section>
- <section className="block watcher" id="graveyard">
- <div className="sectionhead"><h2 ref={seen}>Graveyard<span>.</span></h2><p>Every coin GRIM has followed since $20K, living and dead. Newest first. Pick one to replay it.</p></div>
- <div className="scope">{phases.map(v=><button key={v} data-phase={v} aria-pressed={v===phase} onClick={()=>{setPage(0);setPhase(v)}}>{v}<b>{v==='All'?total:board?.counts[v]??0}</b></button>)}</div>
- <div className="records">
- <div className="watch-row mono"><span>Mint</span><span>Market cap</span><span>From peak</span><span>Tracked</span><span>Status</span></div>
- {rows?.map((l,i)=><button key={l.last.mint} style={{'--i':i} as React.CSSProperties} className="watch-row" data-phase={l.status} onClick={()=>{document.getElementById('scan')?.scrollIntoView();scan(l.last.mint)}}>
- <span className="gy-coin" title={'First qualified '+when(l.start)}><Stamp c={l.last}/><span><b>${l.last.name}</b><small>{short(l.last.mint)}</small></span></span>
- <span title={'Reading from '+when(l.last.at)}>{money(l.last.cap)}<small className={l.last.cap>l.firstCap*1.0005?'mint':l.last.cap<l.firstCap*.9995?'hot':undefined}>{readings.get(l.last.mint)?.failedAt?'As of '+when(l.last.at):change(l)}</small></span>
- <span className="gy-drop">{loss(l)==='0.0%'?'At peak':'−'+loss(l)}<i><i style={{width:loss(l)}}/></i></span><span className="gy-age" title={'First qualified '+when(l.start)}>{span(l.last.at-l.start)}</span><span className={l.status==='Tracking'||l.status==='Revived'?'mint':'hot'}><span className="gy-status">{l.status}</span><ArrowUpRight size={17}/></span></button>)}
- {!board?.rows.length&&<div className="empty">{!board?'Loading records…':quiet[phase]}</div>}
- {pages>1&&<div className="pages"><Button variant="outline" size="sm" disabled={!page} onClick={()=>setPage(page-1)}>Previous</Button>{page+1} / {pages}<Button variant="outline" size="sm" disabled={page+1>=pages} onClick={()=>setPage(page+1)}>Next</Button></div>}
- </div></section></>
+ <Graves month={month} rows={rows} counts={board?.counts??{}} total={total} phase={phase} order={order} page={page} pages={pages} choose={v=>{setPage(0);setPhase(v)}} sort={o=>{setPage(0);arrange(o)}} turn={setPage}
+  open={id=>{document.getElementById('scan')?.scrollIntoView();scan(id)}}/></>
 }

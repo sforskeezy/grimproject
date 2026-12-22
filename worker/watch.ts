@@ -1,5 +1,6 @@
 import {parsePairs,type Coin} from '../src/brain'
 import {claudia} from '../src/featured'
+import {vets,type Vet} from './vet'
 import {advance,forecast,parse,threshold,validMint,MIN,H,type Life,type Sample,type Cohort} from './life'
 type Stmt={bind(...v:(string|number)[]):Stmt;all():Promise<{results:any[]}>;run():Promise<{meta:{changes:number}}>}
 export type Store={prepare:(q:string)=>Stmt;batch:(s:Stmt[])=>Promise<unknown>}
@@ -49,15 +50,26 @@ async function quotes(ids:string[],signal:AbortSignal,replay?:Coin[],at=Date.now
  return {result,success}
 }
 async function query(db:Store,sql:string,...args:(string|number)[]){return (await db.prepare(sql).bind(...args).all()).results}
-export async function save(db:Store,rows:Sample[]){
+// Coins the wallet check ruled out for good, and coins whose pool was emptied. They are
+// hidden from the Graveyard but still recorded, because the models learn from them.
+const rugged="mint IN (SELECT mint FROM vets WHERE json_extract(report,'$.hard')=1)"
+const shown="mint<>'"+claudia+"' AND NOT "+rugged+" AND NOT (status IN ('Presumed dead','Confirmed dead') AND COALESCE(json_extract(state,'$.pattern'),'') LIKE 'Liquidity%')"
+// A coin only gets a life once its wallets pass. `checks` caps how many are looked up now.
+export async function save(db:Store,rows:Sample[],checks=8,trusted=false){
  let added=0,updated=0
+ const held:string[]=[]
  for(let i=0;i<rows.length;i+=50){
   const group=rows.slice(i,i+50)
   const old=await query(db,'SELECT mint,state FROM lives WHERE mint IN (SELECT value FROM json_each(?))',JSON.stringify(group.map(r=>r.mint)))
   const state=new Map<string,Life>(old.map(r=>[r.mint,JSON.parse(r.state)]))
+  const fresh=trusted?[]:group.filter(r=>!state.has(r.mint)&&r.cap>=threshold)
+  const passed=fresh.length?await vets(db,fresh,checks):new Map<string,Vet>()
+  checks=Math.max(0,checks-fresh.length)
   const writes=[]
   for(const row of group){
-   const prev=state.get(row.mint),next=advance(prev,row)
+   const prev=state.get(row.mint)
+   if(!prev&&fresh.includes(row)&&!passed.get(row.mint)?.ok){if(!passed.get(row.mint)?.hard)held.push(row.mint);continue}
+   const next=advance(prev,row)
    if(!next)continue
    const due=row.at+(next.status==='Confirmed dead'&&next.recovery===null?6*H:next.start+72*H<row.at&&next.status==='Tracking'?H*.75:MIN*.9)
    writes.push({mint:row.mint,state:next,seen:row.at,started:next.start,due,status:next.status,death:next.death,data:next.cohort,prior:prev?.last.at??-1,slot:Math.floor(row.at/MIN),sample:row})
@@ -76,7 +88,7 @@ export async function save(db:Store,rows:Sample[]){
     WHERE EXISTS(SELECT 1 FROM lives WHERE mint=json_extract(value,'$.mint') AND seen=json_extract(value,'$.seen'))`).bind(args)
   ])
  }
- return {added,updated}
+ return {added,updated,held}
 }
 // Only keep complete market windows from the same verified pool as the lifetime quote.
 // Classifications, features and timestamps are derived here, never supplied by the browser.
@@ -102,8 +114,11 @@ async function sweep(db:Store,backup?:Backup){
   const {result,success}=backup?{result:parse(backup.pairs,backup.mints,captured),success:1}:await quotes(ids,signal,replay,captured)
   if(backup)replay.push(...replayInputs(backup.pairs,result,captured))
   if(!success||!result.size)throw Error('No usable quotes '+[ids.length,success,...newest.sources].join('/'))
-  const written=await save(db,[...result.values()])
-  const below=ids.filter(k=>!result.has(k)||result.get(k)!.cap<threshold)
+  const {held,...written}=await save(db,[...result.values()])
+  // Coins followed before the wallet check existed get one too, a few each minute.
+  const old=await query(db,'SELECT mint FROM lives WHERE mint NOT IN (SELECT mint FROM vets) AND mint<>? ORDER BY seen DESC LIMIT 4',claudia)
+  await vets(db,old.flatMap(r=>result.get(r.mint)??[]),4)
+  const waiting=new Set(held),below=ids.filter(k=>!result.has(k)||result.get(k)!.cap<threshold||waiting.has(k))
   const missing=due.filter(r=>!result.has(r.mint)).map(r=>r.mint)
   const finished=Date.now()
   // A single, short-lived copy of the eligible windows avoids a second trip
@@ -131,10 +146,13 @@ async function sweep(db:Store,backup?:Backup){
 async function dashboard(db:Store,u:URL){
  const phase=u.searchParams.get('phase')||'All'
  const page=Math.max(0,Math.min(100000,Math.trunc(Number(u.searchParams.get('page'))||0)))
+ // Furthest from its peak first, among coins from the past week. Older ones follow.
+ const fallen=u.searchParams.get('order')==='fallen'
+ const rank=fallen?"started>? DESC,json_extract(state,'$.last.cap')/json_extract(state,'$.peak'),mint":'started>? DESC,started DESC,mint'
  const [counts,last,rows]=await Promise.all([
-  query(db,'SELECT status,count(*) AS n FROM lives GROUP BY status'),
+  query(db,'SELECT status,count(*) AS n FROM lives WHERE '+shown+' GROUP BY status'),
   query(db,"SELECT json_remove(summary,'$.replay') AS summary FROM sweeps WHERE finished IS NOT NULL ORDER BY slot DESC LIMIT 1"),
-  query(db,"SELECT state FROM lives WHERE (?='All' OR status=?) ORDER BY started DESC,mint LIMIT 8 OFFSET ?",phase,phase,page*8)])
+  query(db,"SELECT state FROM lives WHERE (?='All' OR status=?) AND "+shown+" ORDER BY "+rank+' LIMIT 8 OFFSET ?',phase,phase,Date.now()-168*H,page*8)])
  return json({counts:Object.fromEntries(counts.map(r=>[r.status,r.n])),sweep:last.length?JSON.parse(last[0].summary):null,
   rows:rows.map(r=>JSON.parse(r.state))})
 }
@@ -149,17 +167,18 @@ async function scan(db:Store,mint:string,compact:boolean){
  if(!validMint(mint))return json({error:'Enter a valid Solana mint address.'},400)
  const {result,success}=await quotes([mint],AbortSignal.timeout(9500))
  const quote=result.get(mint)
- if(quote)await save(db,[quote])
+ const vet=quote&&mint!==claudia?(await vets(db,[quote],1)).get(mint)??null:null
+ if(quote)await save(db,[quote],0,mint===claudia)
  const [row]=await query(db,'SELECT state FROM lives WHERE mint=?',mint)
  if(!row&&!quote)return json({error:success?'No Solana market with a reported market cap was found for this mint.':'Market data unavailable. Try again shortly.'},success?404:503)
  if(!row){
-  if(quote&&quote.cap>=15000)await db.prepare('INSERT OR IGNORE INTO candidates(mint,until,checked) VALUES(?,?,?)').bind(mint,quote.at+6*H,quote.at).run()
-  return json({quote,life:null})
+  if(quote&&quote.cap>=15000&&!vet?.hard)await db.prepare('INSERT OR IGNORE INTO candidates(mint,until,checked) VALUES(?,?,?)').bind(mint,quote.at+6*H,quote.at).run()
+  return json({quote,life:null,vet})
  }
  const life:Life=JSON.parse(row.state)
- if(compact)return json({quote,life,stale:!quote})
+ if(compact)return json({quote,life,vet,stale:!quote})
  const samples=await query(db,'SELECT sample FROM observations WHERE mint=? ORDER BY slot DESC LIMIT 240',mint)
- return json({quote,life,history:samples.reverse().map(r=>JSON.parse(r.sample)),stale:!quote})
+ return json({quote,life,vet,history:samples.reverse().map(r=>JSON.parse(r.sample)),stale:!quote})
 
 }
 // Browser reports are discovery hints only. Only fresh server quotes can open a life.

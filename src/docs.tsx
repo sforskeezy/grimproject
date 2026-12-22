@@ -18,7 +18,7 @@ import {art} from './art'
 
 const groups=[
  {title:'Get started',items:[['overview','What is GRIM?'],['scanner','Scan a coin'],['lifespan','When tracking starts']]},
- {title:'The Graveyard',items:[['verdicts','Death & revival'],['data','Data & coverage']]},
+ {title:'The Graveyard',items:[['wallets','Which coins he follows'],['verdicts','Death & revival'],['data','Data & coverage']]},
  {title:'Model',items:[['lab','Market replay'],['proof','The model']]}
 ]
 const topics=groups.flatMap(g=>g.items)
@@ -76,6 +76,15 @@ function Docs(){
  </section>
  <section id="lifespan"><h2>When tracking starts</h2>
  <p>GRIM starts a record the first time he sees a market cap of $20,000 or more. The scanner can show smaller coins without adding them to the tracker.</p>
+ </section>
+ <section id="wallets"><h2>Which coins he follows</h2>
+ <p>Before GRIM opens a record, he looks up who holds the coin. If it fails, he doesn’t follow it, and the scan tells you why. Everything else that reaches $20K gets a record.</p>
+ <dl className="definitions">{[
+ ['Never followed','It already rugged, more coins can be minted, wallets can be frozen, transfers are taxed, the creator has rugged before or still holds over 10%, or the liquidity can be pulled.'],
+ ['Not yet','One wallet holds over 25%, ten wallets hold over 45%, the pool is too thin, or there are fewer than 200 holders. He looks again within the hour.']
+ ].map(([label,copy])=><div key={label}><dt>{label}</dt><dd>{copy}</dd></div>)}</dl>
+ <p>Pools, lockers and exchanges known to RugCheck don’t count as wallets. A pass is not a promise: holders can still sell.</p>
+ <p>The Graveyard opens on this month’s biggest fallen coins. Their peaks come from market history. Coins under “On watch” are the ones GRIM followed himself.</p>
  </section>
  <section id="verdicts"><h2>Death &amp; revival</h2>
  <dl className="definitions">{[
