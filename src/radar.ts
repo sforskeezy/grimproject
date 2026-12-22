@@ -70,7 +70,7 @@ export function useRadar(activeMint:string,refresh:()=>void){
       const reply=await fetch('/api/watch?cross='+crossed.join(','),{method:'POST',headers:{'X-Grim-Task':'watch'},signal:AbortSignal.any([stop.signal,AbortSignal.timeout(7000)])})
       if(!reply.ok)throw Error()
       const result=await reply.json()
-      queue.finish(result.tracked)
+      queue.finish([...result.tracked,...(result.recorded??[])])
       for(const id of crossed)hints.delete(id)
       for(const id of result.retry??[])hints.add(id)
       if(result.retry?.length)readyAt=Date.now()+10000

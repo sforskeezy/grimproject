@@ -2,9 +2,10 @@
 whether the coin is alive or forgotten today. Picking coins that people still talk about
 would teach GRIM that most of them survive."""
 from concurrent.futures import ThreadPoolExecutor
+from graduation import AUTHORITY, graduation
 import hashlib,json,os,random,sys,threading,time,queue,urllib.request,urllib.error
 root=os.path.join(os.path.dirname(__file__),'..','.harvest');want=int(sys.argv[1]) if len(sys.argv)>1 else 6000
-migrate='39azUYFWPz3VHgKCf3VChUwbpURdCHRxjWVowf5jUJjg' # pump.fun's own graduation account
+migrate=AUTHORITY
 head={'User-Agent':'Mozilla/5.0','Accept':'application/json','Content-Type':'application/json'}
 # A free Jupiter key, if there is one, is kept out of the repository and only sent to its official API.
 secret=root+'/jupiter.key';key=open(secret).read().strip() if os.path.exists(secret) else ''
@@ -34,7 +35,10 @@ json.dump(seen,open(path,'w'))
 # Everyone needs at least five days of afterlife, or we would not know how it ended.
 pool=[x for x in seen if now-50*86400<x[1]<now-5.2*86400];
 # A fixed random order, so a restart carries on where it stopped. Coins already looked up go first.
-found=root+'/drawn.jsonl';have={}
+# Legacy results were guessed from token frequency. Never reuse them as proof.
+found=root+'/drawn-verified.jsonl';have={}
+charts=root+'/jup-verified'
+os.makedirs(charts,exist_ok=True)
 if os.path.exists(found):
  for l in open(found):r=json.loads(l);have[r['sig']]=r
 pool.sort(key=lambda x:(x[0] not in have,hashlib.md5(x[0].encode()).hexdigest()));pool=pool[:want]
@@ -46,12 +50,13 @@ def name():
  batch=[]
  def flush():
   if batch:
-   new=[r['mint'] for r in batch if r['mint'] not in info]
+   new=[r['mint'] for r in batch if r.get('mint') and r['mint'] not in info]
    if new:
     with open(root+'/info.jsonl','a') as f:
      for r in ask(tokens+'/tokens/v2/search?query='+','.join(new)) or []:info[r['id']]=r;f.write(json.dumps(dict(r,seen=int(time.time())))+'\n')
     time.sleep(1)
-   for r in batch:line.put(r)
+   for r in batch:
+    if r.get('mint'):line.put(r)
    batch.clear()
  # The public node takes ten lookups at a time and can be slow to answer. Send eight together,
  # every few seconds, and don't wait for one group before sending the next.
@@ -62,7 +67,7 @@ def name():
    if not group:break
    with gate:step[0]=max(step[0]+every[0],time.time());go=step[0]
    time.sleep(max(0,go-time.time()))
-   ask8=[{'jsonrpc':'2.0','id':k,'method':'getTransaction','params':[q[0],{'encoding':'jsonParsed','maxSupportedTransactionVersion':1}]} for k,q in enumerate(group)]
+   ask8=[{'jsonrpc':'2.0','id':k,'method':'getTransaction','params':[q[0],{'encoding':'jsonParsed','commitment':'finalized','maxSupportedTransactionVersion':1}]} for k,q in enumerate(group)]
    try:
     with urllib.request.urlopen(urllib.request.Request('https://api.mainnet-beta.solana.com',data=json.dumps(ask8).encode(),headers=head),timeout=75) as r:got=json.loads(r.read())
     if not isinstance(got,list):raise ValueError
@@ -71,14 +76,17 @@ def name():
     with gate:every[0]=min(30,every[0]*1.25)
     continue
    except Exception:continue
+   replies={a['id']:a for a in got if isinstance(a,dict) and 'id' in a}
    again=[]
    with gate:every[0]=max(9.5,every[0]*.9)
-   for a in got:
-    q=group[a['id']]
-    if 'error' in a:again.append(q);continue
-    m=[x['mint'] for x in ((a.get('result') or {}).get('meta') or {}).get('postTokenBalances') or [] if not x['mint'].startswith('So111')]
-    if not m:continue
-    r=dict(sig=q[0],at=q[1],mint=max(set(m),key=m.count));done.append(r)
+   for idx,q in enumerate(group):
+    a=replies.get(idx,{})
+    tx=a.get('result')
+    if not tx or (tx.get('meta') or {}).get('innerInstructions') is None:
+     again.append(q);continue
+    r=graduation(tx,q[0],q[1])
+    if not r:r=dict(sig=q[0],at=q[1],mint=None,reason='no unique completed migration')
+    done.append(r)
     with gate:
      with open(found,'a') as f:f.write(json.dumps(r)+'\n')
    group=again
@@ -97,14 +105,14 @@ def chart():
  while True:
   r=line.get()
   if r is None:line.put(None);return
-  out=root+'/jup/'+r['mint']+'.json';thin=few(r)
+  out=charts+'/'+r['mint']+'.json';thin=few(r)
   if os.path.exists(out) or thin and int(hashlib.md5(r['mint'].encode()).hexdigest(),16)%4:continue
   with lock:turn=max(turn+pace,time.time());at=turn
   time.sleep(max(0,at-time.time()))
   i=info.get(r['mint'],{});to=int(min(time.time(),r['at']+1000*900))
   d=ask('https://datapi.jup.ag/v2/charts/%s?interval=15_MINUTE&baseAsset=%s&to=%d&candles=1000&type=price&quote=usd'%(r['mint'],r['mint'],to*1000))
   b=[[c['time'],c['open'],c['high'],c['low'],c['close'],c['volume']] for c in (d or {}).get('candles',[]) if c['time']+900>r['at']]
-  json.dump({'id':r['mint'],'symbol':i.get('symbol') or r['mint'][:4],'born':r['at'],'supply':i.get('circSupply') or 1e9,'asked':to,'thin':thin,'bars':b},open(out+'.tmp','w'));os.rename(out+'.tmp',out)
+  json.dump({'id':r['mint'],'graduation':r,'symbol':i.get('symbol') or r['mint'][:4],'born':r['at'],'supply':i.get('circSupply') or 1e9,'asked':to,'thin':thin,'bars':b},open(out+'.tmp','w'));os.rename(out+'.tmp',out)
   with lock:
    n+=1;lost+=len(b)<2
    if n%200==0:print(time.strftime('%H:%M'),n,'read,',lost,'without a chart',flush=True)

@@ -1,9 +1,10 @@
 """Does a new input earn its place? Same moments, same coins, with and without it.
-Every score is for a coin the model never saw (five groups of coins), counted on random coins only."""
+Compare held-out random coins in five folds before the exam. Picked coins can only teach."""
 import json,os,time,sys
 import numpy as np
 from train import *
 from evidence import get
+from cohort import verified_mints
 def sol():
  p=root+'/sol.json';rows={int(k):v for k,v in json.load(open(p)).items()} if os.path.exists(p) else {}
  now=int(time.time())
@@ -30,21 +31,31 @@ if __name__=='__main__':
   a,b=S.get(key(t)),S.get(key(t)-k*900);return np.log(a/b) if a and b else np.nan
  F={}
  for l in open(root+'/flow.jsonl'):
-  try:r=json.loads(l);F[(r['m'],r['t'])]=flows(r['x'])
+  try:
+   r=json.loads(l)
+   if all(q[0]>0 for q in r['x']):F[(r['m'],r['t'])]=flows(r['x'])
   except ValueError:pass
- at=np.array([i for i,m in enumerate(meta) if (M['coins'][m[0]][0],m[1]) in F]);G=np.array([F[(M['coins'][meta[i][0]][0],meta[i][1])] for i in at]);L=np.array([[sr(t[i],4),sr(t[i],24),sr(t[i],96)] for i in at])
+ verified=verified_mints(root,M['coins'])
+ keep=np.array([p or mint in verified for mint,_,_,_,p in M['coins']])
+ at=np.array([i for i,m in enumerate(meta) if part[m[0]]!=2 and keep[m[0]] and (M['coins'][m[0]][0],m[1]) in F])
+ if not len(at):sys.exit('No pre-exam trades to compare')
+ G=np.array([F[(M['coins'][meta[i][0]][0],meta[i][1])] for i in at]);L=np.array([[sr(t[i],4),sr(t[i],24),sr(t[i],96)] for i in at])
  base=X[at][:,:24];own=np.where(X[at][:,24:27]<0,np.nan,X[at][:,24:27]);c=coin[at]
  print(len(at),'moments with trades from',len(set(c)),'coins,',len(set(c[~picked[c]])),'of them random')
  sets={'price only':base,'+ SOL':np.hstack([base,L]),'+ creator':np.hstack([base,own]),'+ trades':np.hstack([base,G]),'+ all':np.hstack([base,L,own,G]),'trades alone':G}
  for name,col in (('6h',3),('24h',4)):
-  y=np.array([meta[i][col] for i in at]);ok=y>=0;score={}
+  y=np.array([meta[i][col] for i in at])
+  ok=(y>=0)&(t[at]+900+targets[name][1]<start[2]);score={}
+  if len(np.unique(y[ok&~picked[c]]))<2:
+   print(name,'not enough pre-exam outcomes');continue
   for k,V in sets.items():
    z=np.zeros(len(y))
    for seed in range(3): # three shuffles, so one lucky split can't decide
     fold=np.random.default_rng(seed).integers(0,5,n)
     for q in range(5):
-     a=ok&(fold[c]!=q);b=ok&(fold[c]==q)
-     m=Trees(max_iter=140,learning_rate=.05,max_leaf_nodes=8,min_samples_leaf=25,l2_regularization=10,max_features=.5,early_stopping=False,random_state=seed).fit(V[a],y[a],sample_weight=weigh(c)[a] if False else stand[c][a]);z[b]+=m.predict_proba(V[b])[:,1]/3
+     a=ok&((fold[c]!=q)|picked[c]);b=ok&(fold[c]==q)&~picked[c]
+     if not b.any():continue
+     m=Trees(max_iter=140,learning_rate=.05,max_leaf_nodes=8,min_samples_leaf=25,l2_regularization=10,max_features=.5,early_stopping=False,random_state=seed).fit(V[a],y[a],sample_weight=stand[c][a]);z[b]+=m.predict_proba(V[b])[:,1]/3
    score[k]=z
   g=ok&~picked[c];print('\n'+name,'| random moments',g.sum(),'fell',int(y[g].sum()),'from',len(set(c[g&(y==1)])),'coins')
   for k,z in score.items():

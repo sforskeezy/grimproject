@@ -1,15 +1,18 @@
 import {parsePairs,type Coin} from '../src/brain'
 import {claudia} from '../src/featured'
 import {vets,type Vet} from './vet'
-import {advance,forecast,parse,threshold,validMint,MIN,H,type Life,type Sample,type Cohort} from './life'
+import {advance,parse,threshold,validMint,MIN,H,type Life,type Sample} from './life'
 type Stmt={bind(...v:(string|number)[]):Stmt;all():Promise<{results:any[]}>;run():Promise<{meta:{changes:number}}>}
 export type Store={prepare:(q:string)=>Stmt;batch:(s:Stmt[])=>Promise<unknown>}
 const json=(v:unknown,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'private, no-store'}})
 const dex='https://api.dexscreener.com/'
 const pools='https://api.geckoterminal.com/api/v2/networks/solana/new_pools'
+class MarketError extends Error{
+ constructor(readonly status:number){super('Market upstream '+status)}
+}
 async function feed(url:string,signal:AbortSignal){
  const res=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'})
- if(!res.ok)throw Error('Market upstream '+res.status)
+ if(!res.ok){void res.body?.cancel();throw new MarketError(res.status)}
  return res.json()
 }
 async function discover(signal:AbortSignal){
@@ -25,16 +28,19 @@ async function discover(signal:AbortSignal){
 }
 async function quotes(ids:string[],signal:AbortSignal,replay?:Coin[],at=Date.now()){
  const result=new Map<string,Sample>()
- let success=0, fallback=0, failed=0
+ let success=0,fallback=0,limited=false,issue=''
+ const started=Date.now()
  const chunks=Array.from({length:Math.ceil(ids.length/30)},(_,i)=>ids.slice(30*i,30*i+30))
  await Promise.all(Array.from({length:Math.min(5,chunks.length)},async()=>{
-  while(chunks.length&&!signal.aborted){
+  while(chunks.length&&!signal.aborted&&!limited){
    const list=chunks.shift()!
    let received=false
-   for(let attempt=0;attempt<=1&&!signal.aborted;attempt++){
+   for(let attempt=0;attempt<=1&&!signal.aborted&&!limited;attempt++){
     if(attempt&&++fallback>6)break
     try{
-     const raw=await feed(dex+(attempt?'latest/dex/tokens/':'tokens/v1/solana/')+list.join(','),signal)
+     // A stalled primary must leave time for the fallback and subsequent batches.
+     const request=AbortSignal.any([signal,AbortSignal.timeout(3000)])
+     const raw=await feed(dex+(attempt?'latest/dex/tokens/':'tokens/v1/solana/')+list.join(','),request)
      const pairs=attempt?raw?.pairs:raw
      if(!Array.isArray(pairs))continue
      received=true
@@ -42,38 +48,50 @@ async function quotes(ids:string[],signal:AbortSignal,replay?:Coin[],at=Date.now
      for(const [k,row] of rows)result.set(k,row)
      if(replay)replay.push(...replayInputs(pairs,rows,at))
      if(rows.size)break
-    }catch(e){if(failed++===0)console.warn('Quote feed',e instanceof Error?e.message.slice(0,90):'unavailable')}
+    }catch(e){
+     // Both endpoints share a host. Stop the queue on a rate limit.
+     if(e instanceof MarketError&&e.status===429)limited=true
+     if(!issue||limited)issue=limited?'HTTP 429':signal.aborted?'deadline':e instanceof MarketError?e.message:e instanceof Error?e.name:'unavailable'
+    }
    }
    if(received)success++
   }
  }))
+ if(issue&&(limited||success<Math.ceil(ids.length/30)))console.warn('Quote feed',issue,{ms:Date.now()-started,mints:ids.length,batches:success,pending:chunks.length})
  return {result,success}
 }
 async function query(db:Store,sql:string,...args:(string|number)[]){return (await db.prepare(sql).bind(...args).all()).results}
-// Coins the wallet check ruled out for good, and coins whose pool was emptied. They are
-// hidden from the Graveyard but still recorded, because the models learn from them.
-const rugged="mint IN (SELECT mint FROM vets WHERE json_extract(report,'$.hard')=1)"
-const shown="mint<>'"+claudia+"' AND NOT "+rugged+" AND NOT (status IN ('Presumed dead','Confirmed dead') AND COALESCE(json_extract(state,'$.pattern'),'') LIKE 'Liquidity%')"
-// A coin only gets a life once its wallets pass. `checks` caps how many are looked up now.
+// Training rows share the scheduler, but never the public lifetime or its peak.
+// Low liquidity and few holders can be consequences of a collapse. A soft
+// rejection blocks admission, but only a hard failure hides an existing life.
+const publicLife="status<>'Training' AND mint NOT IN (SELECT mint FROM vets WHERE ok=0 AND json_extract(report,'$.hard')=1)"
+const shown="mint<>'"+claudia+"' AND "+publicLife+" AND NOT (status IN ('Presumed dead','Confirmed dead') AND COALESCE(json_extract(state,'$.pattern'),'') LIKE 'Liquidity%')"
 export async function save(db:Store,rows:Sample[],checks=8,trusted=false){
  let added=0,updated=0
  const held:string[]=[]
+ // Budget actual lookups across the whole sweep. Cached failures stay eligible for rechecks.
+ const eligible=trusted?[]:rows.filter(r=>r.cap>=threshold&&r.mint!==claudia)
+ const reports=eligible.length?await vets(db,eligible,checks):new Map<string,Vet>()
  for(let i=0;i<rows.length;i+=50){
   const group=rows.slice(i,i+50)
-  const old=await query(db,'SELECT mint,state FROM lives WHERE mint IN (SELECT value FROM json_each(?))',JSON.stringify(group.map(r=>r.mint)))
+  const old=await query(db,'SELECT mint,state,status FROM lives WHERE mint IN (SELECT value FROM json_each(?))',JSON.stringify(group.map(r=>r.mint)))
   const state=new Map<string,Life>(old.map(r=>[r.mint,JSON.parse(r.state)]))
-  const fresh=trusted?[]:group.filter(r=>!state.has(r.mint)&&r.cap>=threshold)
-  const passed=fresh.length?await vets(db,fresh,checks):new Map<string,Vet>()
-  checks=Math.max(0,checks-fresh.length)
+  const hidden=new Set(old.filter(r=>r.status==='Training').map(r=>r.mint))
   const writes=[]
   for(const row of group){
-   const prev=state.get(row.mint)
-   if(!prev&&fresh.includes(row)&&!passed.get(row.mint)?.ok){if(!passed.get(row.mint)?.hard)held.push(row.mint);continue}
-   const next=advance(prev,row)
+   const prev=state.get(row.mint),report=reports.get(row.mint)
+   if(!prev&&!trusted&&row.mint!==claudia&&row.cap>=threshold&&!report){held.push(row.mint);continue}
+   const promote=hidden.has(row.mint)&&report?.ok===true
+   if(promote&&prev&&row.at<prev.last.at)continue
+   const training=hidden.has(row.mint)?!promote:!prev&&report?.ok===false
+   const next=advance(promote?undefined:prev,row)
    if(!next)continue
-   const due=row.at+(next.status==='Confirmed dead'&&next.recovery===null?6*H:next.start+72*H<row.at&&next.status==='Tracking'?H*.75:MIN*.9)
-   writes.push({mint:row.mint,state:next,seen:row.at,started:next.start,due,status:next.status,death:next.death,data:next.cohort,prior:prev?.last.at??-1,slot:Math.floor(row.at/MIN),sample:row})
-   if(prev)updated++;else added++
+   const interval=next.status==='Confirmed dead'&&next.recovery===null?6*H:
+    training?15*MIN:next.start+72*H<row.at&&next.status==='Tracking'?H*.75:MIN*.9
+   const due=row.at+interval
+   writes.push({mint:row.mint,state:next,seen:row.at,started:next.start,due,status:training?'Training':next.status,death:next.death,data:next.cohort,prior:prev?.last.at??-1,slot:Math.floor(row.at/MIN),sample:training?{...row,trainingOnly:true}:row})
+   if(training)continue
+   if(prev&&!promote)updated++;else added++
   }
   if(!writes.length)continue
   const args=JSON.stringify(writes)
@@ -83,9 +101,9 @@ export async function save(db:Store,rows:Sample[],checks=8,trusted=false){
    db.prepare(`INSERT INTO lives(mint,state,started,seen,due,status,death,data)
      SELECT ${values(['mint','state','started','seen','due','status','death','data'])} FROM json_each(?)
      WHERE COALESCE((SELECT seen FROM lives WHERE mint=json_extract(value,'$.mint')),-1)=json_extract(value,'$.prior')
-     ON CONFLICT(mint) DO UPDATE SET state=excluded.state,seen=excluded.seen,due=excluded.due,status=excluded.status,death=excluded.death,data=excluded.data`).bind(args),
-   db.prepare(`INSERT OR IGNORE INTO observations(mint,slot,sample) SELECT ${values(['mint','slot','sample'])} FROM json_each(?)
-    WHERE EXISTS(SELECT 1 FROM lives WHERE mint=json_extract(value,'$.mint') AND seen=json_extract(value,'$.seen'))`).bind(args)
+     ON CONFLICT(mint) DO UPDATE SET state=excluded.state,started=excluded.started,seen=excluded.seen,due=excluded.due,status=excluded.status,death=excluded.death,data=excluded.data`).bind(args),
+   db.prepare(`INSERT OR REPLACE INTO observations(mint,slot,sample) SELECT ${values(['mint','slot','sample'])} FROM json_each(?)
+    WHERE EXISTS(SELECT 1 FROM lives WHERE mint=json_extract(value,'$.mint') AND seen=json_extract(value,'$.seen') AND status=json_extract(value,'$.status'))`).bind(args)
   ])
  }
  return {added,updated,held}
@@ -104,7 +122,7 @@ async function sweep(db:Store,backup?:Backup){
  try{
   const signal=AbortSignal.timeout(18000)
   const [newest,due,queue,seed]=await Promise.all([
-   backup?{ids:backup.mints,sources:[]}:discover(signal),query(db,'SELECT mint FROM lives WHERE due<=? ORDER BY due LIMIT 600',now),
+   backup?{ids:backup.mints,sources:[]}:discover(AbortSignal.timeout(4000)),query(db,'SELECT mint FROM lives WHERE due<=? ORDER BY due LIMIT 600',now),
    query(db,'SELECT mint FROM candidates WHERE until>? AND checked<? ORDER BY checked LIMIT 90',now,now-55000),
    query(db,'SELECT samples FROM checkpoints ORDER BY captured DESC LIMIT 3')])
   const previous=seed.flatMap(r=>JSON.parse(r.samples).map((c:Sample)=>c.mint)).filter(validMint)
@@ -114,10 +132,7 @@ async function sweep(db:Store,backup?:Backup){
   const {result,success}=backup?{result:parse(backup.pairs,backup.mints,captured),success:1}:await quotes(ids,signal,replay,captured)
   if(backup)replay.push(...replayInputs(backup.pairs,result,captured))
   if(!success||!result.size)throw Error('No usable quotes '+[ids.length,success,...newest.sources].join('/'))
-  const {held,...written}=await save(db,[...result.values()])
-  // Coins followed before the wallet check existed get one too, a few each minute.
-  const old=await query(db,'SELECT mint FROM lives WHERE mint NOT IN (SELECT mint FROM vets) AND mint<>? ORDER BY seen DESC LIMIT 4',claudia)
-  await vets(db,old.flatMap(r=>result.get(r.mint)??[]),4)
+  const {held,...written}=await save(db,[...result.values()],12)
   const waiting=new Set(held),below=ids.filter(k=>!result.has(k)||result.get(k)!.cap<threshold||waiting.has(k))
   const missing=due.filter(r=>!result.has(r.mint)).map(r=>r.mint)
   const finished=Date.now()
@@ -169,15 +184,15 @@ async function scan(db:Store,mint:string,compact:boolean){
  const quote=result.get(mint)
  const vet=quote&&mint!==claudia?(await vets(db,[quote],1)).get(mint)??null:null
  if(quote)await save(db,[quote],0,mint===claudia)
- const [row]=await query(db,'SELECT state FROM lives WHERE mint=?',mint)
+ const [row]=await query(db,'SELECT state FROM lives WHERE mint=? AND '+publicLife,mint)
  if(!row&&!quote)return json({error:success?'No Solana market with a reported market cap was found for this mint.':'Market data unavailable. Try again shortly.'},success?404:503)
  if(!row){
-  if(quote&&quote.cap>=15000&&!vet?.hard)await db.prepare('INSERT OR IGNORE INTO candidates(mint,until,checked) VALUES(?,?,?)').bind(mint,quote.at+6*H,quote.at).run()
+  if(quote&&quote.cap>=15000&&(!vet||vet.ok))await db.prepare('INSERT OR IGNORE INTO candidates(mint,until,checked) VALUES(?,?,?)').bind(mint,quote.at+6*H,quote.at).run()
   return json({quote,life:null,vet})
  }
  const life:Life=JSON.parse(row.state)
  if(compact)return json({quote,life,vet,stale:!quote})
- const samples=await query(db,'SELECT sample FROM observations WHERE mint=? ORDER BY slot DESC LIMIT 240',mint)
+ const samples=await query(db,"SELECT sample FROM observations WHERE mint=? AND slot>=? AND json_extract(sample,'$.trainingOnly') IS NULL ORDER BY slot DESC LIMIT 240",mint,Math.floor(life.start/MIN))
  return json({quote,life,vet,history:samples.reverse().map(r=>JSON.parse(r.sample)),stale:!quote})
 
 }
@@ -185,14 +200,18 @@ async function scan(db:Store,mint:string,compact:boolean){
 async function crossings(db:Store,search:string){
  const ids=[...new Set(search.split(','))]
  if(ids.length>30||!ids.every(validMint))return json({error:'Invalid candidate mints.'},400)
- const known=async()=>new Set<string>((await query(db,'SELECT mint FROM lives WHERE mint IN (SELECT value FROM json_each(?))',JSON.stringify(ids))).map(r=>r.mint))
- const found=await known(),unknown=ids.filter(x=>!found.has(x))
- if(!unknown.length)return json({tracked:ids,added:0})
+ const known=async()=>query(db,'SELECT mint,('+publicLife+') AS visible FROM lives WHERE mint IN (SELECT value FROM json_each(?))',JSON.stringify(ids))
+ const found=await known(),saved=new Set(found.map(r=>r.mint)),unknown=ids.filter(x=>!saved.has(x))
+ const summary=(rows:typeof found)=>{
+  const tracked=rows.filter(r=>r.visible).map(r=>r.mint)
+  return {tracked,added:tracked.filter(id=>!saved.has(id)).length,recorded:rows.filter(r=>!r.visible).map(r=>r.mint)}
+ }
+ if(!unknown.length)return json(summary(found))
  const {result}=await quotes(unknown,AbortSignal.timeout(5500))
  const hits=[...result.values()].filter(x=>x.cap>=threshold)
  if(hits.length)await save(db,hits)
- const tracked=await known()
- const pending=unknown.filter(x=>!tracked.has(x))
+ const rows=await known()
+ const pending=unknown.filter(x=>!rows.some(r=>r.mint===x))
  if(pending.length){
   // Keep hints out of observations until DEX reports an actual market cap.
   const now=Date.now()
@@ -201,7 +220,7 @@ async function crossings(db:Store,search:string){
    LIMIT max(0,1500-(SELECT COUNT(*) FROM candidates))`).bind(now+6*H,JSON.stringify(pending)).run()
  }
  const retry=pending.filter(id=>!result.has(id))
- return json({tracked:[...tracked],added:tracked.size-found.size,retry})
+ return json({...summary(rows),retry})
 }
 export async function watch(req:Request,db:Store){
  const u=new URL(req.url)

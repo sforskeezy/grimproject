@@ -2,6 +2,7 @@
 Behaviour (sudden, slow, recovered...) comes from candles alone and is kept apart from cause."""
 import json,glob,os,math
 from collections import Counter,defaultdict
+from liquidity import confirmed
 root=os.path.join(os.path.dirname(__file__),'..','.harvest')
 def cause(e,d):
  """-> cause, reasons. All shares are percentages of the coin's supply."""
@@ -17,15 +18,19 @@ def cause(e,d):
  own=-sum(x[2]*x[4] for x in e.get('devTrades',[]) if e['peak']<=x[0]<e['end']+900)/S*100
  own=max(own,-net.get(dev,0)/S*100) # he may have bought and dumped inside the same fall
  burst=max(((len([1 for v in g.values() if v<0]),-sum(v for v in g.values() if v<0)/S*100) for g in slot.values()),key=lambda q:q[0]*(q[1]>=2),default=(0,0))
- whale=next(((v,k) for v,k in sold if k!=dev),(0,None));lp=(e.get('lp') or {})
+ whale=next(((v,k) for v,k in sold if k!=dev),(0,None));lp=confirmed(e)
  locked=max([m[3] or 0 for m in (e.get('rug') or {}).get('markets',[])] or [0])
  f=dict(share=round(share,2),creatorSold=round(own,2),burstWallets=burst[0],burstSold=round(burst[1],2),largestSeller=round(whale[0],2),topFive=round(sum(v for v,_ in sold[:5]),2),locked=round(locked),read=e.get('state'),drop=e.get('drop'))
- if lp.get('pulled',0)>=.5:return 'liquidity',f
+ if lp:
+  # An observed withdrawal in the same candle may follow the crash. Only
+  # attribute a cause when it is inside the measured three-minute break.
+  f['lp']=lp
+  if e.get('drop') is not None and e['minute']<=lp['at']<e['minute']+180:return 'liquidity',f
  if own>=5 or own>=2 and own>=.4*total and share>=.3:return 'developer',f
  if share>=.3 and (burst[0]>=8 and burst[1]>=3 or burst[0]>=4 and burst[1]>=6):return 'coordinated',f
  if share>=.3 and whale[0]>=5:return 'whale',f
  # Ordinary death has to be shown too: a slow fall, many small sellers, a quiet creator, a locked pool.
- if share<.45 and e['end']-e['peak']>7200 and e.get('state') in('whole','cut') and len(e['trades'])>=5 and whale[0]<3 and own<1 and burst[1]<3 and locked>=90 and e.get('devState')=='whole':return 'organic',f
+ if not lp and share<.45 and e['end']-e['peak']>7200 and e.get('state') in('whole','cut') and len(e['trades'])>=5 and whale[0]<3 and own<1 and burst[1]<3 and locked>=90 and e.get('devState')=='whole':return 'organic',f
  return 'unknown',f
 def behaviour(d,hit):
  """What the price did over the coin's first ten days."""

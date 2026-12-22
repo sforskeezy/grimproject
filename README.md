@@ -36,7 +36,7 @@ If the hosted feed is unavailable, the private owner task can fetch the same pub
 
 ## Wallet check
 
-`worker/vet.ts` asks RugCheck who holds a coin before a record is opened, and stores the report in the `vets` table. A coin that fails is not followed. A permanent failure is checked again after a week, any other after an hour, and a coin that can't be checked waits. Coins that were already followed and fail later are hidden from the Graveyard but still recorded. The rules are in `judge()`. Apply `drizzle/0002_nifty_maestro.sql` and `drizzle/0003_wallet_checks.sql` to the live database before deploying.
+`worker/vet.ts` asks RugCheck who holds a coin before a record is opened, and stores the report in the `vets` table. For a new coin, a failed check at or above $20K starts a private training record. These rows use the existing scheduler with status `Training`, normally every 15 minutes, and store `trainingOnly` observations including USD price when available. They stay out of public lifetimes, counts and history. A permanent failure is eligible for recheck after a week, any other after an hour. Unchecked new coins wait. A later pass at or above $20K starts a new public lifetime and peak. For existing public lifetimes, a soft failure preserves the record, peak and history. Only a hard wallet failure hides it. The rules are in `judge()`. Apply `drizzle/0002_nifty_maestro.sql` and `drizzle/0003_wallet_checks.sql` to the live database before deploying.
 
 ## Graveyard
 
@@ -46,7 +46,9 @@ The first view shows the month's biggest fallen coins from `src/fallen.json`. It
 
 Fate estimates whether a coin will lose half its value. `src/fate.ts` holds the inputs and is shared by training and the site. `src/fate-fit.json` is an empty placeholder, and while it is empty the site shows no odds and no warnings.
 
-The scripts in `training/` draw pump.fun graduations at random from the chain (`draw.py`), read who sold in each collapse (`evidence.py`), name a cause only when the trades show one (`causes.py`), and train and test on separate coins (`train.py`). `training/run.sh` runs the labelling, training and testing. Downloads go to `.harvest/`, which is not in the repository. The Jupiter chart and trade addresses they use are undocumented and can change.
+The scripts in `training/` draw pump.fun graduations (`draw.py`), read trades around each collapse (`evidence.py`), check pool withdrawals (`liquidity.py`) and name causes only where evidence supports them (`causes.py`). Future draws require a matched pool creation. Downloads go to `.harvest/`, which is not in the repository. The Jupiter chart and trade addresses are undocumented and can change.
+
+The [4 PM benchmark](training/FATE-4PM.md) failed. With that local benchmark present, `training/run.sh` uses the [new exam procedure](training/NEXT-EXAM.md) and the separate calibration candidate. It excludes the 846 prior coins, freezes the selected cohort and evaluates the candidate without changing the site. The original labelling and training path is retained for projects without the frozen benchmark.
 
 ## Monthly view
 

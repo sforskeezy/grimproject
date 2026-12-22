@@ -73,6 +73,7 @@ function Docs(){
  </section>
  <section id="scanner"><h2>Scan a coin</h2>
  <p>Paste the Solana mint address (CA) into <a href="/#scan">Scan a coin</a>. Check the timestamp, distance from peak and last hour of buys and sells. Press play to see the pool’s candles from the earliest available trade.</p>
+ <p><strong>Chart markers.</strong> Tap a label below the chart to find that moment. The eye marks when public tracking began. The mountain marks the highest price on the chart, and the down arrow marks the first candle that closed at least 80% below that peak. The skull marks the start of a confirmed death. The up arrow marks a revival.</p>
  </section>
  <section id="lifespan"><h2>When tracking starts</h2>
  <p>GRIM starts a record the first time he sees a market cap of $20,000 or more. The scanner can show smaller coins without adding them to the tracker.</p>

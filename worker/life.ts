@@ -1,6 +1,6 @@
 // Lifetimes begin at the first qualifying observation, never at an inferred launch time.
 export const H=3600000, MIN=60000, threshold=20000, gap=2.5*H
-export type Sample={icon?:string;mint:string;name:string;pair:string;dex:string;at:number;cap:number;liq:number|null;buys:number;sells:number;volume:number;age:number|null}
+export type Sample={icon?:string;priceUsd?:number;mint:string;name:string;pair:string;dex:string;at:number;cap:number;liq:number|null;buys:number;sells:number;volume:number;age:number|null}
 export type Phase='Tracking'|'Critical'|'Presumed dead'|'Confirmed dead'|'Revived'
 export type Cohort={mint:string;start:number;features:number[];end:number;event:number|null;pattern:string|null;closed:boolean}
 export type Life={last:Sample;start:number;firstCap:number;peak:number;peakLiq:number|null;status:Phase;since:number|null;recovery:number|null;death:number|null;confirmed:number|null;revived:number|null;count:number;pattern:string|null;cohort:Cohort}
@@ -22,7 +22,8 @@ export function parse(data:unknown,mints:string[],at:number) {
     !Number.isSafeInteger(t.buys+t.sells))continue
   const liq=positive(p.liquidity?.usd)?p.liquidity.usd:null
   const icon=typeof p.info?.imageUrl==='string'?p.info.imageUrl.match(/^https:\/\/cdn\.dexscreener\.com\/cms\/images\/([\w-]{6,80})(?:\?|$)/)?.[1]:undefined
-  const row:Sample={icon,mint,pair:p.pairAddress,at,cap:p.marketCap,liq,buys:t.buys,sells:t.sells,volume:p.volume.h1,
+  const usd=typeof p.priceUsd==='string'||typeof p.priceUsd==='number'?Number(p.priceUsd):NaN
+  const row:Sample={icon,...(Number.isFinite(usd)&&usd>0?{priceUsd:usd}:{}),mint,pair:p.pairAddress,at,cap:p.marketCap,liq,buys:t.buys,sells:t.sells,volume:p.volume.h1,
     name:String(p.baseToken.symbol??'').replace(/[^a-z0-9_.-]/gi,'').slice(0,16)||mint.slice(0,6),
     dex:String(p.dexId??'').slice(0,24),age:positive(p.pairCreatedAt)&&p.pairCreatedAt<=at?at-p.pairCreatedAt:null}
   const prev=found.get(mint)

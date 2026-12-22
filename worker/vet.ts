@@ -1,8 +1,8 @@
 import type {Store} from './watch'
 import type {Sample} from './life'
 // Before GRIM opens a grave for a coin, he checks who holds it. RugCheck reads the
-// holders, creator and pools on-chain. A coin that fails is never tracked, and one
-// that can't be checked waits.
+// holders, creator and pools on-chain. Failed checks allow training observations only.
+// A coin that can't be checked waits.
 export type Vet={at:number;ok:boolean;hard:boolean;why:string[];top:number|null;biggest:number|null;creator:number|null;locked:number|null;holders:number|null;score:number|null}
 const url='https://api.rugcheck.xyz/v1/tokens/',day=86400000
 const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?v:null

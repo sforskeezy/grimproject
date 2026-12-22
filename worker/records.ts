@@ -37,7 +37,7 @@ export async function records(u:URL,db:Store){
  if(u.pathname==='/api/history'){
   const after=Number(params.get('after')||0)
   if(!Number.isSafeInteger(after)||after<0)return response({error:'Invalid time'},400)
-  const rows=await query(db,'SELECT slot,sample FROM observations WHERE mint=? AND slot>? AND slot<=? ORDER BY slot LIMIT 501',mint,after,Math.floor(at/60000))
+  const rows=await query(db,"SELECT slot,sample FROM observations WHERE mint=? AND slot>? AND slot<=? AND json_extract(sample,'$.trainingOnly') IS NULL ORDER BY slot LIMIT 501",mint,after,Math.floor(at/60000))
   return response({points:rows.slice(0,500).map(r=>JSON.parse(r.sample)),next:rows.length>500?rows[499].slot:null})
  }
  const pair=params.get('pair')
