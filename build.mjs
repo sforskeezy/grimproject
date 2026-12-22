@@ -7,8 +7,10 @@ await mkdir("dist/server",{recursive:true})
 if (existsSync('.openai/hosting.json')) await cp('.openai/hosting.json','dist/.openai/hosting.json')
 const mime={'.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'}
 const files={}
+// Every embedded byte counts against the Worker size limit. These sources are kept but unused by the site.
+const unused=new Set(['eclipse.webp','midwinter.webp','sky.webp','santa.webp','grim-reaper-winter.webp','grim-crescent.webp','grim-peppermint.webp'])
 for(const name of await readdir('public',{recursive:true})){
- if(mime[extname(name)])files['/'+name]=[mime[extname(name)],(await readFile('public/'+name)).toString('base64')]
+ if(mime[extname(name)]&&!unused.has(name))files['/'+name]=[mime[extname(name)],(await readFile('public/'+name)).toString('base64')]
 }
 files['/docs']=files['/docs/']=files['/docs.html']
 const web=await esbuild.build({entryPoints:{grim:'src/main.tsx',docs:'src/docs.tsx'},external:['/cloud*.webp','/midwinter.webp','/eclipse.webp','/grain.svg'],bundle:true,minify:true,write:false,outdir:'client',loader:{'.woff2':'file'},assetNames:'[name]',target:'es2020',define:{'process.env.NODE_ENV':'"production"'}})

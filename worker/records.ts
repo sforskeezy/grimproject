@@ -1,7 +1,7 @@
 import type {Store} from './watch'
 import {validMint} from './life'
 import {fresh,learn,type Round} from '../src/brain'
-import {candleURL,readCandles,chartURL,parseHistory} from '../src/market'
+import {candleURL,readCandles,chartURL,parseHistory,isFrame} from '../src/market'
 const response=(data:unknown,code=200)=>Response.json(data,{status:code,headers:{'Cache-Control':'private, no-store'}})
 const query=async(db:Store,q:string,...args:(number|string)[])=>(await db.prepare(q).bind(...args).all()).results
 export async function records(u:URL,db:Store){
@@ -43,10 +43,11 @@ export async function records(u:URL,db:Store){
  const pair=params.get('pair')
  if(!validMint(pair))return response({error:'Invalid pool'},400)
  if(u.pathname==='/api/chart'){
-  const start=Number(params.get('start')),before=Number(params.get('before')||0)
+  const start=Number(params.get('start')),before=Number(params.get('before')||0),frame=params.get('frame')??undefined
+  if(frame!==undefined&&!isFrame(frame))return response({error:'Invalid candle size'},400)
   if(!Number.isSafeInteger(start)||start<=0||start>at||!Number.isSafeInteger(before)||before<0||before>at)return response({error:'Invalid period'},400)
   try{
-   const r=await fetch(chartURL(pair,at-start,before),{signal:AbortSignal.timeout(8500),credentials:'omit'})
+   const r=await fetch(chartURL(pair,at-start,before,frame),{signal:AbortSignal.timeout(8500),credentials:'omit'})
    if(!r.ok)throw Error()
    const rows=parseHistory(await r.json(),mint,Date.now())
    if(!rows.length)throw Error()

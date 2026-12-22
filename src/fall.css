@@ -1,0 +1,84 @@
+/* The fall. The stage stays pinned while the page scrolls past underneath it. */
+#home.deep{height:230svh}
+.deep .scene{position:sticky;top:0;height:100svh;min-height:0;contain:layout paint}
+.deep:after{display:none!important}
+.deep+.watcher{margin-top:-70svh;position:relative;z-index:1}
+.plunge{position:absolute;inset:0;z-index:4;width:100%;height:100%;pointer-events:none;visibility:hidden}
+.deep .titleword,.deep .bank,.deep .character{will-change:transform}
+.plunging .vapor,.aloft :is(.vapor,.sunlight){animation-play-state:paused}
+.aloft>:not(.plunge),.aloft>:not(.plunge) *{visibility:hidden!important}
+
+/* The ground */
+body:has(.ground){background:#f8f6f2}
+body:has(.ground):before{display:none}
+.ground{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.ground:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 40% at 50% 62%,#f8f6f2d9,transparent)}
+
+/* Scanner */
+.watcher#scan{min-height:calc(100svh - var(--bar));padding-top:clamp(56px,9svh,112px);border-bottom:none}
+.scanhead{max-width:min(620px,64%)}
+.scanhead p{margin-top:18px;max-width:52ch;font-size:1.1rem;line-height:1.55;color:var(--soft);text-wrap:pretty}
+.watcher .scanhead h2{font-size:clamp(3.4rem,8.4vw,8rem);line-height:1.02}
+.scanbar{position:relative;margin-top:clamp(28px,5svh,52px)}
+.watcher .scanbar form{position:relative;padding:11px;border-radius:44px}
+.watcher .scanbar form input{padding:12px 22px;font-size:1.08rem;text-overflow:ellipsis}
+.scanbar .btn{min-height:58px;min-width:172px;padding-inline:28px;font-size:1.05rem}
+.peek{position:absolute;right:clamp(12px,5%,64px);bottom:calc(100% - 3px);width:clamp(210px,25vw,330px);aspect-ratio:1/.735;overflow:hidden;pointer-events:none}
+.peek .pet{position:absolute;top:0;left:0;width:100%;height:auto;aspect-ratio:1;scale:1;cursor:default;filter:none;transform:translateY(80%) rotate(9deg);transform-origin:50% 80%;transition:transform .75s cubic-bezier(.24,1.35,.42,1)}
+.peek.up .pet{transform:translateY(2%)}
+.peek.no .pet{animation:shakehead .5s ease-in-out}
+.peek.busy .pet{animation:sniff .62s ease-in-out infinite alternate}
+@keyframes sniff{from{transform:translateY(2%) rotate(-2.5deg)}to{transform:translateY(9%) rotate(3deg)}}
+@keyframes shakehead{0%,100%{transform:translateY(2%)}20%,60%{transform:translate(-3.5%,2%) rotate(-4deg)}40%,80%{transform:translate(3.5%,2%) rotate(4deg)}}
+.watch-meta{align-items:center}
+
+/* Graveyard */
+.watcher .scope{gap:8px;border:none;margin-bottom:20px}
+.watcher .scope button{gap:9px;padding:10px 17px;border-radius:40px;font-size:.96rem;font-weight:600;color:var(--ink);background:#ffffff8c;border:1px solid #ffffffd9;box-shadow:0 1px 2px #25201418,0 4px 14px #40392a0d}
+.watcher .scope button:hover{background:#fff}
+.watcher .scope button b{font:.84rem var(--mono);color:var(--soft)}
+.watcher .scope button[aria-pressed=true]{color:#fff;border-color:#ffffff70;background:linear-gradient(178deg,#ffffff2b,transparent 50%),#161514;box-shadow:inset 0 1px 1px #ffffff80,0 4px 12px #0002}
+.watcher .scope button[aria-pressed=true] b{color:#ffb184}
+.watcher .scope button[aria-pressed=true]:after{display:none}
+.records .watch-row{grid-template-columns:minmax(0,1.45fr) 1.05fr .95fr .62fr .98fr}
+.watch-row small.mint{color:#00725a}.watch-row small.hot{color:#b63b11}
+.gy-age{font-variant-numeric:tabular-nums;color:var(--soft)}
+/* The two notches are the 80% and 95% rules. */
+.gy-drop>i{position:relative;width:78%;height:5px;overflow:visible}
+.gy-drop>i:before,.gy-drop>i:after{content:"";position:absolute;z-index:1;left:80%;top:-2px;width:1.5px;height:9px;background:#7f766d}
+.gy-drop>i:after{left:95%}
+.watch-row[data-phase="Confirmed dead"] .stamp img{filter:grayscale(1)}
+.watch-row[data-phase="Confirmed dead"] .gy-coin b{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--ember)}
+.empty{font-size:1.05rem;color:var(--soft)}
+
+/* Model */
+.recent{margin:26px 0 24px;max-width:440px}
+.recent-strip{display:flex;align-items:flex-end;gap:3px;height:52px}
+.recent-strip i{flex:1;max-width:12px;min-width:1px;border-radius:3px;background:#57534f}
+.recent-strip i.right{background:#ff7a36}
+.engine .recent p{margin-top:12px;font-size:.95rem;max-width:none}
+.recent p b{color:#fff}
+.engine .engine-note{margin:0 0 26px;max-width:46ch;font-size:.95rem}
+.sectionhead p{text-wrap:pretty}
+
+@media(max-width:820px){
+ .scanhead{max-width:none}
+ .scanhead p{max-width:58ch}
+ .scanbar{margin-top:clamp(150px,34vw,235px)}
+ .peek{right:3%;width:clamp(188px,42vw,300px)}
+}
+@media(max-width:720px){
+ .records .watch-row{grid-template-columns:1.3fr 1.1fr .85fr}
+ .records .watch-row>span:nth-child(4){display:none}
+ .watcher .scope{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-5%;padding:4px 5% 12px}
+ .watcher .scope button{flex:none;min-height:44px}
+}
+@media(max-width:580px){
+ .watcher .scanhead h2{font-size:clamp(3.6rem,18vw,5rem)}
+ .scanhead p{font-size:1.02rem}
+ .watcher .scanbar form{padding:6px;border-radius:36px}
+ .watcher .scanbar form input{padding:10px 6px 10px 14px;font-size:1rem}
+ .scanbar .btn{min-width:0;min-height:50px;padding-inline:17px;font-size:.95rem}
+}
+@media(prefers-reduced-motion:reduce){.peek .pet{transform:translateY(2%)}}
+.mr-pair small{display:block;margin-top:3px;font-weight:600;font-size:.86rem}

@@ -28,3 +28,11 @@ export const candidates=sqliteTable('candidates',{
 export const sweeps=sqliteTable('sweeps',{
  slot:integer('slot').primaryKey(),started:integer('started').notNull(),finished:integer('finished'),summary:text('summary')
 })
+// One row per studied pool: its latest daily candles for the monthly view.
+export const months=sqliteTable('months',{
+ mint:text('mint').primaryKey(),
+ // Last attempt, and the UTC day up to which the candles are complete.
+ checked:integer('checked').notNull(),
+ through:integer('through').notNull(),
+ candles:text('candles').notNull()
+})

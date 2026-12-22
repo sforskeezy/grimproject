@@ -126,6 +126,18 @@ console.log('Verified lifetime history pagination from first to last sample.')
   assert.equal((await state()).rows[0].firstCap,20000)
   assert.equal((await state()).rows[0].count,1)
   assert.deepEqual((await (await check('watch?candidates=1')).json()).mints,[])
+  // The monthly view keeps the saved month until most pools are current, two per call.
+  const {default:book}=await import('./src/month.json',{with:{type:'json'}})
+  const midnight=Math.floor(Date.now()/86400000)*86400
+  let asked=0
+  globalThis.fetch=async url=>{asked++;const c=book.coins.find(c=>String(url).includes(c.pair))
+   return Response.json({meta:{base:{address:c.mint}},data:{attributes:{ohlcv_list:Array.from({length:32},(_,i)=>[midnight-i*86400,2,3,1,2,9])}}})}
+  let view=await (await check('month')).json()
+  assert.equal(asked,2);assert.equal(view.live,false);assert.equal(view.first,book.first)
+  for(let i=0;i<9;i++)view=await (await check('month')).json()
+  assert.equal(asked,book.coins.length)
+  assert.equal(view.live,midnight-30*86400>book.first)
+  if(view.live){assert.equal(view.first,midnight-30*86400);assert.equal(view.coins.length,book.coins.length)}
   const study=await (await check('downside')).json()
   assert.equal(study.stop-study.start,30*24*3600)
   assert.equal(study.test.count+study.train+study.supplement<=study.windows,true)

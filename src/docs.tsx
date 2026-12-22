@@ -11,6 +11,8 @@ import {Dialog,DialogContent,DialogTitle,DialogDescription} from './components/u
 import './style.css'
 import './docs.css'
 import './sky.css'
+import './nav.css'
+import './play.css'
 
 const groups=[
  {title:'Get started',items:[['overview','What is GRIM?'],['scanner','Scan a coin'],['lifespan','When tracking starts']]},

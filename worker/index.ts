@@ -1,4 +1,5 @@
 import {downside} from './downside'
+import {month} from './month'
 import {records} from "./records"
 import {watch,type Store} from "./watch"
 import {api,type DB} from './service'
@@ -8,6 +9,7 @@ export default {
   const path=new URL(req.url).pathname
   if(path.startsWith('/api/')){
    if(path==="/api/downside"&&req.method==="GET")return downside(new URL(req.url))
+   if(path==="/api/month"&&req.method==="GET")return await month(env.DB)
    try{if(req.method==="GET"&&["/api/audit","/api/history","/api/candles","/api/chart"].includes(path))return await records(new URL(req.url),env.DB);if(path==="/api/watch"||path==="/api/scan")return await watch(req,env.DB);return await api(req,env.DB)}
    catch(e){console.error('Checkpoint error',e instanceof Error?e.message:'Unavailable');return Response.json({error:'Storage unavailable'},{status:503})}
   }

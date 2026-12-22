@@ -1,0 +1,49 @@
+.month,.engine{--ink:#fff;--soft:#c3c1bf;--ember:#ff8a45}
+.month{padding:clamp(20px,3.4vw,44px);border-radius:24px;color:#fff;background:var(--night);border:1px solid var(--border);box-shadow:inset 0 1px 2px #fff4,0 14px 32px #0002}
+.month+.engine,.engine+.engine{margin-top:18px}
+.month .hot{color:#ff8f66}.month .mint{color:#7fe6bd}
+.month-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 40px;flex-wrap:wrap}
+.month-top .mono{color:var(--soft)}
+.month-top p{max-width:33ch;color:var(--soft);line-height:1.5}
+.month-big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:1.25rem;letter-spacing:-.025em}
+.month-big strong{font:400 clamp(3.6rem,6.3vw,5.6rem)/1.05 var(--heading);font-variant-numeric:tabular-nums;letter-spacing:0}
+.month-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:clamp(18px,3vw,40px);margin-top:26px}
+.month-plot svg{display:block;touch-action:pan-y;cursor:crosshair;overflow:visible}
+.month-plot text{font:.76rem var(--mono);fill:#aaa6a1}
+.month-coins{list-style:none;margin:0;padding:0;max-height:330px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+.month-coins button{display:grid;grid-template-columns:minmax(0,1fr) 72px 62px;align-items:center;gap:10px;width:100%;min-height:34px;padding:4px 10px;border-radius:9px;text-align:left;font-size:.93rem;color:#fff}
+.month-coins button:hover{background:#ffffff12}
+.month-coins button[aria-pressed=true]{background:#ffffff21}
+.month-coins span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.month-coins b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.month-coins button>i,.pulls li>i{position:relative;height:6px;border-radius:4px;background:linear-gradient(90deg,transparent calc(50% - .5px),#ffffff59 0 calc(50% + .5px),transparent 0)}
+.month-coins i>i,.pulls i>i{position:absolute;left:50%;top:0;bottom:0;border-radius:4px;background:#6fdcb1}
+.month-coins i>i.down{left:auto;right:50%;background:#ff7a4a}
+.month-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:20px clamp(18px,2.4vw,34px);margin:30px 0 0;padding-top:26px;border-top:1px solid #ffffff24}
+.month-facts dt{font-size:.95rem;color:var(--soft)}
+.month-facts dd{margin:4px 0 6px;font:400 2.3rem/1.1 var(--heading)}
+.month-facts p{font-size:.92rem;line-height:1.5;color:var(--soft);text-wrap:pretty}
+.month-note{margin-top:26px;font-size:.86rem;line-height:1.5;color:#a5a19c}
+
+.engine .weights{display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:clamp(22px,3.4vw,46px);border-left:1px solid #ffffff1c}
+.engine .weights h3{font-size:1.15rem;font-weight:600;letter-spacing:-.03em;margin-bottom:16px}
+.engine .learn-more{margin-top:0}
+.engine .engine-note{margin-top:18px}
+.pulls-key{display:flex;justify-content:space-between;width:138px;margin-left:auto;font:.76rem var(--mono);color:var(--soft)}
+.pulls-key span{white-space:nowrap}
+.pulls ul{list-style:none;margin:8px 0 0;padding:0}
+.pulls li{display:grid;grid-template-columns:minmax(0,1fr) 138px;align-items:center;gap:12px;min-height:38px;border-top:1px solid #ffffff17;font-size:.95rem}
+.pulls li>i{height:8px}
+.pulls i>i{background:#ff7a36}.pulls i>i.less{left:auto;right:50%;background:#d8d4cd}
+.pulls em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.modal .pulls li{border-color:var(--border)}
+.modal .pulls li>i{background:linear-gradient(90deg,transparent calc(50% - .5px),#0005 0 calc(50% + .5px),transparent 0)}
+.modal .pulls i>i.less{background:#4a4642}
+.modal h3{margin:22px 0 6px}
+@media(max-width:900px){
+ .month-body{grid-template-columns:1fr}
+ .month-coins{max-height:252px}
+ .month-facts{grid-template-columns:1fr 1fr}
+}
+@media(max-width:710px){.engine .weights{border-left:0;border-top:1px solid #ffffff1c}}
+@media(max-width:480px){.month-facts dd{font-size:1.95rem}.pulls li{grid-template-columns:minmax(0,1fr) 116px;font-size:.9rem}.pulls-key{width:116px;font-size:.7rem}.month-coins button{min-height:42px}}

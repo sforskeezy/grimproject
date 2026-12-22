@@ -18,8 +18,12 @@ export function resolution(age:number){
  const [period,mult,ms]=intervals.find(i=>age/i[2]<=540)??intervals.at(-1)!
  return {period,mult,ms,label:mult+period[0]}
 }
-export function chartURL(pool:string,ms:number,before?:number){
- const interval=resolution(ms)
+// Candle sizes a visitor can pick. Without one, the size follows the pool's age.
+export const frames={'1m':['minute',1,60000],'5m':['minute',5,300000],'1h':['hour',1,3600000],'4h':['hour',4,14400000]} as const
+export type Frame=keyof typeof frames
+export const isFrame=(v:unknown):v is Frame=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(frames,v)
+export function chartURL(pool:string,ms:number,before?:number,frame?:Frame){
+ const interval=frame?{period:frames[frame][0],mult:frames[frame][1]}:resolution(ms)
  return 'https://api.geckoterminal.com/api/v2/networks/solana/pools/'+pool+'/ohlcv/'+interval.period+'?aggregate='+interval.mult+'&limit=1000'+(before?'&before_timestamp='+Math.floor(before/1000):'')
 }
 export function parseHistory(raw:any,mint:string,now:number){

@@ -33,3 +33,19 @@ The first reported marketCap of at least USD 20,000 starts a record. FDV is excl
 Conditional Kaplan-Meier estimates use up to 100 nearest entry-feature neighbours among 3,000 recent mints. Follow-up is censored at the first long gap and includes a 24h confirmation allowance. A time split compares the mean of 1/6/24h squared errors with the overall survival curve before display. This is an experimental filter, not proof of calibration. Event time is the first observation of a later-confirmed collapse. Patterns describe recorded activity, not intent. Run node test-watch.mjs after building.
 
 If the hosted feed is unavailable, the private owner task can fetch the same public DEX Screener data independently. The task can POST /api/watch?backup=queue and POST /api/watch?backup=quotes with X-Grim-Task set to watch. The latter accepts a fresh JSON relay with at (UTC ms), mints (up to 800) and pairs (raw DEX responses), never labels or weights. Do not forward service credentials to any upstream. Browser relays are forbidden. This endpoint trusts the private Site boundary and the job to supply authentic feed data. Remove or separately authenticate this capability before sharing the site.
+
+## Monthly view
+
+`src/month.json` holds 30 daily closes per pool, condensed from the hourly archive with `node training/month.mjs`. GET /api/month brings up to two pools forward per call and stores their daily candles in the `months` table. It returns the newest 30 complete UTC days that at least three quarters of the pools cover, and the saved month otherwise. The six-hour risk model is not retrained by this.
+
+## GRIM himself
+
+GRIM is a Blender model written in Python. To change him, edit `art/grim.py`, then render and pack both looks:
+
+```sh
+blender -b -P art/grim.py -- /tmp/winter --winter
+blender -b -P art/grim.py -- /tmp/everyday
+python3 art/pack.py /tmp/winter /tmp/everyday
+```
+
+If a render stops early, run it again with `--resume`.
